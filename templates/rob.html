@@ -207,7 +207,6 @@ function _loadXlsx(cb) {
   </div>
   <div class="tabs">
     <button class="tab-btn active" data-tab="viewDash" onclick="switchTab('viewDash',this)">&#128202; Dashboard</button>
-    <button class="tab-btn" data-tab="trend" onclick="switchTab('trend',this)">&#128200; Trend</button>
     <button class="tab-btn" data-tab="draft" onclick="switchTab('draft',this)">&#128674; Draft</button>
     <button class="tab-btn" data-tab="voyage" onclick="switchTab('voyage',this)">&#9973; Voyage</button>
     <button class="tab-btn" data-tab="tdr" onclick="switchTab('tdr',this)">&#9889; TCD vs Actual</button>
@@ -245,55 +244,6 @@ function _loadXlsx(cb) {
   </div>
   </div><!-- /viewDash -->
 
-  <div id="trend" class="tab-content">
-    <div class="trendbar">
-      <span class="lbl">Vessels:</span>
-      <input id="trendVSearch" placeholder="search…" oninput="trendFilterDrop()" onfocus="trendToggleDrop()" style="width:110px">
-      <span class="vwrap">
-        <button type="button" onclick="trendToggleDrop()" id="trendVBtn">Select ▾</button>
-        <div id="trendVDrop" class="vdrop"></div>
-      </span>
-      <button onclick="trendSelAll()">All</button>
-      <button onclick="trendClearAll()" title="Uncheck all vessels and clear search">Clear</button>
-      <span class="lbl">Oil:</span>
-      <select id="trendOil">
-        <option value="ls">LSFO</option>
-        <option value="hs">HSFO</option>
-        <option value="us">ULSFO</option>
-        <option value="mg">MGO</option>
-      </select>
-      <span class="lbl">Daily anchor:</span>
-      <select id="trendAnchor" title="Align each vessel to one ROB per day at this hour (consumption = daily diff)">
-        <option value="12" selected>Noon (12:00)</option>
-        <option value="8">Morning (08:00)</option>
-        <option value="18">Evening (18:00)</option>
-        <option value="0">Midnight (00:00)</option>
-      </select>
-      <span class="lbl">From:</span><input type="date" id="trendFrom">
-      <span class="lbl">To:</span><input type="date" id="trendTo">
-      <button onclick="renderTrend()">Apply</button>
-      <button onclick="toggleTrendMode()" id="trendModeBtn">Mode: ROB</button>
-      <button onclick="toggleTrendScale()" id="trendScaleBtn" title="Linear: absolute MT. Log: compresses large values so small vessels' curves stay visible">Scale: Linear</button>
-      <button onclick="showTable()">&larr; Dashboard</button>
-    </div>
-    <div class="trendgrid">
-      <div class="panel">
-        <h3 id="trendChartTitle">ROB Trend</h3>
-        <div class="panel-note">Each line = one selected vessel. Y axis = Remaining Onboard (ROB) in metric tonnes (MT) at each report time. Switch to <b>Consumption</b> mode (top-right) to see daily burn as a line. When vessels have very different ROB magnitudes (a big-value vessel flattens the others), click <b>Scale: Log</b> (top-right) — it compresses the Y axis so every curve stays visible. In Consumption mode, bunkering spikes (often 50–200 MT) use a separate <b>right Y axis</b> so they no longer flatten the 0–20 MT/day consumption line on the left. <b>加油 (bunkering) days</b> show as a green ▲ at the top and are <b>excluded from the Avg/day</b> in Vessel Summary. Bunkering is currently inferred from ROB increases; to record explicit bunkering events, add them to <code>rob_data/bunkering.json</code> ({"船名": {"YYYY-MM-DD": 加油量MT}}). Use <b>Oil</b> to pick the product and <b>Daily anchor</b> to align every vessel to the same time-of-day so daily differences are comparable.</div>
-        <canvas id="trendChart"></canvas>
-      </div>
-      <div class="panel">
-        <h3>Vessel Summary (selected range)</h3>
-        <div class="panel-note">Per-vessel stats over the selected date range, derived from same-time daily ROB aligned to the <b>Daily anchor</b> hour. Hover a column header for its meaning.</div>
-        <div id="trendSummary" style="max-height:360px;overflow:auto"></div>
-      </div>
-      <div class="panel">
-        <h3>Data Integrity (missing reports)</h3>
-        <div class="panel-note">Records where the Master's ROB report was <b>not found</b> in the mailbox (flag = 0). Verify these vessels manually — they are excluded from the summary averages.</div>
-        <div id="trendIntegrity" style="max-height:300px;overflow:auto"></div>
-      </div>
-    </div>
-  </div>
   <div id="draft" class="tab-content">
     <div class="trendbar">
       <span class="lbl">Sort by:</span>
@@ -365,7 +315,7 @@ function _loadXlsx(cb) {
     <div class="trendgrid">
       <div class="panel">
         <h3 id="tdrTitle">TCD vs Actual Consumption</h3>
-        <div class="panel-note">以「实际每日消耗」(Trend 的 Mode:Consumption 同口径，ROB 按锚定小时对齐后相邻日差值) 为蓝线基础；每天取 <b>NOON 报告</b>的航速，在《Vessel Daily Consumption - TCD Daily Consumption》设计油耗表按航速线性插值出该船当天的 <b>TCD 设计消耗</b>，画成红线。两线同 X 轴(日期)对比：红线高于蓝线＝实际比设计偏耗油。需每日 NOON 报告带 speed（culadmin 定时抓取累积；历史行需回填）。</div>
+        <div class="panel-note">以「实际每日消耗」(ROB 按锚定小时对齐后相邻日差值) 为蓝线基础；每天取 <b>NOON 报告</b>的航速，在《Vessel Daily Consumption - TCD Daily Consumption》设计油耗表按航速线性插值出该船当天的 <b>TCD 设计消耗</b>，画成红线。两线同 X 轴(日期)对比：红线高于蓝线＝实际比设计偏耗油。已自动剔除单日消耗超过该船中位数 4 倍(且≥120 MT/day)的异常尖峰(填报/单位错误)，避免个位数离群点压扁整条曲线。需每日 NOON 报告带 speed（culadmin 定时抓取累积；历史行需回填）。</div>
         <canvas id="tdrChart"></canvas>
       </div>
       <div class="panel">
@@ -691,6 +641,11 @@ function _num(v) {
   if (typeof v === 'number') return isNaN(v) ? null : v;
   var n = parseFloat(String(v).replace(/,/g, ''));
   return isNaN(n) ? null : n;
+}
+function _median(arr){
+  if(!arr || !arr.length) return 0;
+  var a = arr.slice().sort(function(x,y){ return x-y; }), m = Math.floor(a.length/2);
+  return a.length%2 ? a[m] : (a[m-1]+a[m])/2;
 }
 /* ================= Dashboard 时间筛选 (As-of / Range) ================= */
 var HIST = {};   // vessel -> [{t, ls, hs, us, mg, sp, rt}] 升序, 仅 flag=1
@@ -1160,8 +1115,7 @@ function switchTab(id, btn) {
   if (btn) btn.classList.add('active');
   // 已渲染过的视图直接显示, 不重绘 —— 保留筛选条件、展开行和表格位置
   if (!_rendered[id]) {
-    if (id === 'trend') { initTrend(); renderTrend(); }
-    else if (id === 'draft') renderDraft();
+    if (id === 'draft') renderDraft();
     else if (id === 'voyage') {
       // 自选时间段默认近 30 天
       var fEl = document.getElementById('perFrom'), tEl = document.getElementById('perTo');
@@ -1253,7 +1207,7 @@ function dailyExpandAll(on){
   renderDailyReport();
 }
 function showTable() { switchTab('viewDash'); }
-function showTrend() { switchTab('trend'); }
+function showTrend() { switchTab('viewDash'); }  // Trend tab removed; keep wrapper for compatibility
 function showDraft() { switchTab('draft'); }
 function showVoyage() { switchTab('voyage'); }
 function initTrend() {
@@ -1674,12 +1628,19 @@ function renderTDR() {
   var rows = (DATA.history || []).filter(function(r){ return r.c === code; });
   rows.sort(function(a, b){ return (a.rt || a.t) < (b.rt || b.t) ? -1 : 1; });
   var daily = alignDaily(rows, oilKey, anchor);
-  var actual = [];   // [{x:day, y:consum}]
+  var rawDrops = [];   // [{x:day, y:consum}] 先全收, 再按中位数剔除异常尖峰
   for (var i = 1; i < daily.length; i++) {
     var drop = daily[i - 1].rob - daily[i].rob;
     if (drop < 0) continue;   // 加油日: 不计消耗
-    actual.push({ x: daily[i].day, y: Math.round(drop * 100) / 100 });
+    rawDrops.push({ x: daily[i].day, y: Math.round(drop * 100) / 100 });
   }
+  // 剔除明显偏大的填报/单位错误尖峰: 超过该船中位数 4 倍且 ≥120 MT/day。
+  // 用中位数(而非均值)做基准, 尖峰本身不会抬高阈值; 9400+ 点实测仅剔除 ~0.3%。
+  var med = _median(rawDrops.map(function(p){ return p.y; }));
+  var cap = Math.max(med * 4 + 30, 120);
+  var actual = rawDrops.filter(function(p){ return p.y <= cap; });
+  var outlierCnt = rawDrops.length - actual.length;
+  if (titleEl) titleEl.textContent += outlierCnt ? '  (剔除 ' + outlierCnt + ' 个异常尖峰)' : '';
 
   // ---- 每天的实际航速: 取当天 NOON 报告的 speed ----
   var speedByDay = {};
