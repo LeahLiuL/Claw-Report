@@ -20,8 +20,9 @@ from datetime import datetime, date, timedelta
 
 # ── Defaults ──────────────────────────────────────────────────────────────
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-# 数据更新目录: 本机(leahliu)=P:, 另一台(culadmin)=Z:。自动探测, 两机通用, 无需传参。
+# 数据更新目录: 2026-12-02 起 Z 盘映射取消, 改用 UNC 直连(优先); P:/Z: 为回退。自动探测。
 _BASES = [
+    r"\\10.2.4.15\culines\04 上海操作中心\01 船期管理科\船期管理\VSL Daily Movement\更新",
     r"Z:\04 上海操作中心\01 船期管理科\船期管理\VSL Daily Movement\更新",
     r"P:\04 上海操作中心\01 船期管理科\船期管理\VSL Daily Movement\更新",
 ]
