@@ -590,13 +590,20 @@ def extract(excel_path, pic_map=None):
 # ── BOA 映射 (Port & Lane Mapping + 补充映射) ─────────────────────────────
 # BOA 数据行从 Daily Movement 船期实时聚合 (前端跟随 Port Wait 日期筛选)，
 # Lane→Trade / Port→Region 归类从映射表找；映射表未覆盖的在此补充。
-# 映射表源: P:\04 上海操作中心\01 船期管理科\船期管理\准班率BOA\2026\船期统计 2026 week 31.xlsx
-BOA_SRC = r"P:\04 上海操作中心\01 船期管理科\船期管理\准班率BOA\2026\船期统计 2026 week 31.xlsx"
+# 映射表源: 2026-12-02 起 P 盘取消, 改 UNC 直连(优先); P:/Z: 为回退。候选列表自动探测。
+_BOA_BASES = [
+    r"\\10.2.4.15\culines\04 上海操作中心\01 船期管理科\船期管理\准班率BOA\2026\船期统计 2026 week 31.xlsx",
+    r"P:\04 上海操作中心\01 船期管理科\船期管理\准班率BOA\2026\船期统计 2026 week 31.xlsx",
+]
+BOA_SRC = next((b for b in _BOA_BASES if os.path.exists(b)), _BOA_BASES[0])
 
 # 代理联系表（各港口代理/本地操作岗联系人），用于 Maintenance 未维护明细的 Agent/OP 列
 # 仅抽取岗位含 operation / ops / vsl operation 者（船东代表处 Operations Representative、
 # 本地代理 Operation Manager / Vsl Operation 等），排除 Equipment Control 等非操作岗。
-AGENT_SRC = r"P:\04 上海操作中心\01 船期管理科\船期管理\CUL Agent Contact List 20260825 Thailand.xlsx"
+AGENT_SRC = next((b for b in [
+    r"\\10.2.4.15\culines\04 上海操作中心\01 船期管理科\船期管理\CUL Agent Contact List 20260825 Thailand.xlsx",
+    r"P:\04 上海操作中心\01 船期管理科\船期管理\CUL Agent Contact List 20260825 Thailand.xlsx",
+] if os.path.exists(b)), r"\\10.2.4.15\culines\04 上海操作中心\01 船期管理科\船期管理\CUL Agent Contact List 20260825 Thailand.xlsx")
 
 # 维护率数据源：Vessel Schedule / Port Log 维护情况台账
 # 列: B=Service C=Vessel D=Voyage E=Direction F=Operator G=Port H=ETD
