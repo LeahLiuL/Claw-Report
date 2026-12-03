@@ -1970,6 +1970,10 @@ function _loadXlsx(cb){
       <h4 style="margin:6px 0 10px;color:#1F4E79;font-size:13px;text-align:center;">&#128200; Monthly Port Wait Trend</h4>
       <p style="font-size:10px;color:#8a9bb0;margin:0 0 8px;">Monthly aggregation of port wait data within the selected time range and filters. A call counts as BOA (berth-on-arrival) when wait &#8804; threshold (CNSHA/CNNGB 12h, others 6h); &#8220;x/y BOA&#8221; = y calls in the month, x of them BOA.</p>
       <div id="monthlyTrend" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <table id="monthlyTrendTable" style="display:none;">
+        <thead><tr><th>Month</th><th>Calls</th><th>BOA Calls</th><th>BOA Rate (%)</th><th>Total Wait (h)</th><th>Avg Wait (h)</th></tr></thead>
+        <tbody></tbody>
+      </table>
     </div>
   </div>
 
@@ -3692,6 +3696,7 @@ var EXPORT_TABLES = [
     {id:'portWaitRegionTable', label:'Wait by Port Region', sheet:'Wait by Region'},
     {id:'callCountLaneTable', label:'Port Call Count by Lane', sheet:'Call Count by Lane'},
     {id:'callCountRegionTable', label:'Port Call Count by Region', sheet:'Call Count by Region'},
+    {id:'monthlyTrendTable', label:'Monthly Port Wait Trend', sheet:'Port Wait Monthly'},
     {id:'portWaitVvdTable', label:'VVD Call Detail (every call behind the filtered ports)', sheet:'Port Wait VVD', rich:'vvd'},
   ]},
   {group:'BOA', items:[
@@ -5317,6 +5322,9 @@ function renderMonthlyTrend(){
   buildPortWaitData();
   var data=monthlyTrendData;
   var cont=document.getElementById('monthlyTrend');
+  var trendTable=document.getElementById('monthlyTrendTable');
+  var trendTbody=trendTable?trendTable.querySelector('tbody'):null;
+  if(trendTbody) trendTbody.innerHTML='';
   if(!data || data.length===0){
     cont.innerHTML='<div style="color:#8a9bb0;font-size:12px;padding:12px;">No monthly data available for the selected range.</div>';
     return;
@@ -5349,6 +5357,30 @@ function renderMonthlyTrend(){
     html+='<span style="color:#6a7b8d;width:64px;text-align:right;flex-shrink:0;">avg '+avg+'h</span>';
     html+='</div>';
   });
+
+  if(trendTbody){
+    var tRows='';
+    data.forEach(function(m){
+      tRows+='<tr>'+
+        '<td>'+m.month+'</td>'+
+        '<td>'+m.count+'</td>'+
+        '<td>'+m.berthCalls+'</td>'+
+        '<td>'+m.berthRate+'</td>'+
+        '<td>'+m.totalWait.toFixed(1)+'</td>'+
+        '<td>'+m.avgWait.toFixed(1)+'</td>'+
+        '</tr>';
+    });
+    var sumWait=data.reduce(function(s,m){return s+m.totalWait;},0);
+    tRows+='<tr>'+
+      '<td><b>TOTAL / OVERALL</b></td>'+
+      '<td><b>'+totalCalls+'</b></td>'+
+      '<td><b>'+totalBerth+'</b></td>'+
+      '<td><b>'+overallRate+'</b></td>'+
+      '<td><b>'+sumWait.toFixed(1)+'</b></td>'+
+      '<td><b>'+(totalCalls?sumWait/totalCalls:0).toFixed(1)+'</b></td>'+
+      '</tr>';
+    trendTbody.innerHTML=tRows;
+  }
 
   cont.innerHTML=html;
 }
