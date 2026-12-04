@@ -18,6 +18,10 @@ gen_html.py  —  CUL Daily Movement HTML Generator
 import openpyxl, json, re, sys, os, argparse, glob
 from datetime import datetime, date, timedelta
 
+# 2026-11 China export voyage stats (BI Vessel Departure, as of 2026-12-04).
+# Kept as static data in the template so auto_update regenerates the same table.
+CHINA_EXPORT_DATA = {"month":"2026-11","source":"BI Vessel Departure (as of 2026-12-04)","note":"Departure from a Chinese port with the next call outside China (country prefix not CN); Service Type O lanes excluded.","records":82,"vessels":56,"culRecords":32,"culVessels":21,"partnerRecords":50,"partnerVessels":35,"pureInternational":68,"lanes":[{"svc":"ST3","lane":"华南-台湾 3 线","cul":3,"partner":0},{"svc":"ST1","lane":"华南-台湾 1 线","cul":4,"partner":0},{"svc":"HDT","lane":"华东-台湾线","cul":3,"partner":0},{"svc":"NSX","lane":"新 SCT 快线","cul":2,"partner":1},{"svc":"CST","lane":"华南-泰国线","cul":1,"partner":0},{"svc":"NP2","lane":"中国-菲律宾快线","cul":1,"partner":1},{"svc":"REX","lane":"红海快线","cul":6,"partner":0},{"svc":"SGX","lane":"新加坡加挂线","cul":6,"partner":0},{"svc":"RES","lane":"红海线","cul":0,"partner":4},{"svc":"CGX","lane":"中国-海湾快线","cul":2,"partner":0},{"svc":"AM1","lane":"亚洲-地中海 I 线","cul":2,"partner":1},{"svc":"IQH","lane":"仁川-青岛-海防线","cul":0,"partner":8},{"svc":"MFX","lane":"远东-蒙巴萨快线","cul":0,"partner":5},{"svc":"KCI","lane":"韩中印线","cul":1,"partner":3},{"svc":"CH1","lane":"中国-海防 I 线","cul":0,"partner":4},{"svc":"KHX","lane":"韩国-海防快线","cul":0,"partner":4},{"svc":"RBC","lane":"RCL Bangkok - China Service (BTL/RBC)","cul":0,"partner":4},{"svc":"TH3","lane":"台湾-香港 3 线","cul":0,"partner":4},{"svc":"NCM","lane":"North China Malaysia service","cul":0,"partner":4},{"svc":"BDX","lane":"华南-海防线","cul":0,"partner":3},{"svc":"CP8","lane":"中国-菲律宾 8 线","cul":0,"partner":2},{"svc":"SL1","lane":"South China Thailand I service","cul":1,"partner":0},{"svc":"SVP","lane":"华南-菲律宾线","cul":0,"partner":1},{"svc":"CN1","lane":"中国-印尼 1 线","cul":0,"partner":1}]}
+
 # ── Defaults ──────────────────────────────────────────────────────────────
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # 数据更新目录: 2026-12-02 起 Z 盘映射取消, 改用 UNC 直连(优先); P:/Z: 为回退。自动探测。
@@ -1977,6 +1981,18 @@ function _loadXlsx(cb){
     </div>
   </div>
 
+
+  <!-- China export voyages (static monthly stats, BI Vessel Departure) -->
+  <div class="table-wrap" style="margin-top:18px;">
+    <h3 style="margin:20px 0 6px;color:#1F4E79;">&#128697; 2026 年 11 月 &middot; 从中国港口开出的船舶统计</h3>
+    <p style="font-size:11px;color:#8a9bb0;margin:0 0 8px;">数据源: BI Vessel Departure（截至 2026-12-04） | 口径: 中国港口离港，且下一挂靠港不在中国（港口国别前两位非 CN）；剔除 Service Type O 航线。台/港按代码算出口，实际为两岸及港澳线。</p>
+    <table id="chinaExportTable" style="min-width:auto;">
+      <thead><tr><th>航线</th><th>航线名称</th><th>CUL 航次</th><th>Partner 航次</th></tr></thead>
+      <tbody id="chinaExportTbody"></tbody>
+      <tfoot id="chinaExportTfoot"></tfoot>
+    </table>
+  </div>
+
   <!-- Port Wait charts (deck-template styling; follow all Port Wait filters) -->
   <div id="portCharts" style="margin-top:22px;">
     <h3 style="margin:0 0 4px;color:#1F4E79;">&#128202; Port Call &amp; BOA Charts</h3>
@@ -2355,6 +2371,7 @@ const COLUMN_DEFS_SUMMARY = __COLUMN_DEFS_SUMMARY__;
 const COLUMN_DEFS_FULL    = __COLUMN_DEFS_FULL__;
 const MAINT_DATA          = __MAINT_DATA__;
 const AGENT_BY_PORT       = __AGENT_BY_PORT__;
+const CHINA_EXPORT_DATA   = __CHINA_EXPORT_DATA__;
 
 // Default route display order (user-specified 2026-08-05). Unknown routes sort to the end.
 // Expanded from combined tokens: NP2-REX -> NP2,REX | RES-CGX -> RES,CGX | CGS-AEM-IMR -> CGS,AEM,IMR
@@ -3697,6 +3714,7 @@ var EXPORT_TABLES = [
     {id:'callCountLaneTable', label:'Port Call Count by Lane', sheet:'Call Count by Lane'},
     {id:'callCountRegionTable', label:'Port Call Count by Region', sheet:'Call Count by Region'},
     {id:'monthlyTrendTable', label:'Monthly Port Wait Trend', sheet:'Port Wait Monthly'},
+    {id:'chinaExportTable', label:'China Export Voyages (Nov 2026)', sheet:'China Export Nov 2026'},
     {id:'portWaitVvdTable', label:'VVD Call Detail (every call behind the filtered ports)', sheet:'Port Wait VVD', rich:'vvd'},
   ]},
   {group:'BOA', items:[
@@ -5383,6 +5401,22 @@ function renderMonthlyTrend(){
   }
 
   cont.innerHTML=html;
+  renderChinaExport();
+}
+
+// ── China export voyages (static November 2026 stats) ─────────────────
+function renderChinaExport(){
+  var tb=document.getElementById('chinaExportTbody');
+  if(!tb || typeof CHINA_EXPORT_DATA==='undefined') return;
+  var d=CHINA_EXPORT_DATA, rows=d.lanes||[], h='', c=0, p=0;
+  rows.forEach(function(r){
+    c+=r.cul; p+=r.partner;
+    h+='<tr><td>'+r.svc+'</td><td>'+r.lane+'</td><td>'+r.cul+'</td><td>'+r.partner+'</td></tr>';
+  });
+  tb.innerHTML=h;
+  var tf=document.getElementById('chinaExportTfoot');
+  if(tf) tf.innerHTML='<tr><td colspan="2"><b>合计 &mdash; '+rows.length+' 条航线（船舶数去重总数，非列求和）</b></td>'+
+    '<td><b>'+c+'</b></td><td><b>'+p+'</b></td></tr>';
 }
 
 // ── Vessel Speed Analysis ─────────────────────────────────────────────
@@ -7379,6 +7413,7 @@ def main():
     html = html.replace('__COLUMN_DEFS_FULL__',    json.dumps(col_defs_full,    ensure_ascii=False))
     html = html.replace('__MAINT_DATA__',          json.dumps(maint, ensure_ascii=False))
     html = html.replace('__AGENT_BY_PORT__',       json.dumps(agent, ensure_ascii=False))
+    html = html.replace('__CHINA_EXPORT_DATA__',  json.dumps(CHINA_EXPORT_DATA, ensure_ascii=False))
 
     os.makedirs(os.path.dirname(out_path) if os.path.dirname(out_path) else '.', exist_ok=True)
     with open(out_path, 'w', encoding='utf-8') as f:
