@@ -2380,12 +2380,53 @@ function _tabSheetFromDom(tableId, title, sheetName, wb, skipFirst){
     sheetData.push(row);
   }
 
+  // Port Wait Time Analysis: append one weighted TOTAL row to the export.
+  // All other tables keep their existing export shape.
+  var dataEndRow=sheetData.length;
+  if(tableId==='portWaitTable' && sheetData.length>2){
+    var tCalls=0,tWait=0,tMax=0,tOver=0,tBoa=0;
+    var pwByPort={};
+    if(typeof portWaitData!=='undefined' && portWaitData){
+      portWaitData.forEach(function(pr){ pwByPort[pr.port]=pr; });
+    }
+    function cellNum(v){
+      if(typeof v==='number' && isFinite(v)) return v;
+      var m=String(v==null?'':v).match(/^\s*(\d+(?:\.\d+)?)/);
+      return m?Number(m[1]):0;
+    }
+    for(var ri=2;ri<sheetData.length;ri++){
+      var row=sheetData[ri];
+      var calls=cellNum(row[3] && row[3].v);
+      tCalls+=calls;
+      tWait+=cellNum(row[4] && row[4].v);
+      tMax=Math.max(tMax,cellNum(row[6] && row[6].v));
+      tOver+=cellNum(row[7] && row[7].v);
+      var rec=pwByPort[row[1] && row[1].v];
+      if(rec) tBoa+=rec.berthedCalls || 0;
+      else {
+        var rm=String((row[8] && row[8].v)||'').match(/(\d+(?:\.\d+)?)/);
+        tBoa+=(rm?Number(rm[1])/100:0)*calls;
+      }
+    }
+    var tS={font:{name:'Arial',bold:true,color:{rgb:'FFFFFF'},sz:9},fill:F('2E75B6'),border:B,alignment:A('center','center')};
+    var tL={font:{name:'Arial',bold:true,color:{rgb:'FFFFFF'},sz:9},fill:F('2E75B6'),border:B,alignment:A('left','center')};
+    var tRow=[];
+    for(var c=0;c<numCols;c++) tRow.push({v:'',s:tS});
+    tRow[1]={v:'TOTAL',s:tL};
+    tRow[3]={v:tCalls,s:tS};
+    tRow[4]={v:Math.round(tWait*10)/10,s:tS};
+    tRow[5]={v:tCalls>0?Math.round(tWait/tCalls*10)/10:0,s:tS};
+    tRow[6]={v:Math.round(tMax*10)/10,s:tS};
+    tRow[7]={v:tOver,s:tS};
+    tRow[8]={v:(tCalls>0?Math.round(tBoa/tCalls*100):0)+'%',s:tS};
+    sheetData.push(tRow);
+  }
   var totalRows=sheetData.length;
   var ws=XLSX.utils.aoa_to_sheet(sheetData);
   ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:numCols-1}}];
   ws['!cols']=headers.map(function(h){return{wch:Math.max(h.length+4,10)};});
   ws['!rows']=[{hpt:26},{hpt:28}]; for(var j=2;j<totalRows;j++) ws['!rows'].push({hpt:16});
-  if(totalRows>2) ws['!autofilter']={ref:'A2:'+XLSX.utils.encode_col(numCols-1)+totalRows};
+  if(dataEndRow>2) ws['!autofilter']={ref:'A2:'+XLSX.utils.encode_col(numCols-1)+dataEndRow};
   XLSX.utils.book_append_sheet(wb,ws,sheetName);
   return true;
 }
