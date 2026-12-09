@@ -129,45 +129,73 @@ def fmt_sort(v):
         return v.strftime('%Y-%m-%d %H:%M')
     return ''
 
-# ── Full Schedule 去重口径（2026-10-28 用户要求）───────────────────────────
-# 'biz'   : 业务键相同即视为重复（默认）。键见 FULL_DEDUP_BIZ_KEYS，
-#           当前 = vessel + port + eta + etb + etd（【船、港、ETA、ETB、ETD】）。
-#           注意：键里**不含** route / voy —— 用户 2026-10-28 明确指定这个口径，
-#           即"只要船+港+三个时间完全一样就算重复"，谁先谁后由 FULL_DEDUP_KEEP 决定。
-#           因此跨航线段（同船同港同时间但 route 不同，如 M. MARINER 的 CST/SGX）
-#           也会被合并掉，这是用户确认后的取舍，不要擅自改回带 route。
-# 'exact' : 除 isSummary 外全部字段逐字相同才算重复（最保守，实测仅 5 行）
+# ── Full Schedule 去重口径（2026-12-09 用户确认替换旧口径）─────────────────
+# 'biz'   : 同一船身份(vid，无 vid 回退船名) + 同一港口 + ETA/ETB/ETD 中
+#           **任意一个对应字段**相同（ETA 比 ETA、ETB 比 ETB、ETD 比 ETD）
+#           → 视为同一次挂靠的重复记录。
+#           不做跨字段比对：A 行 ETB = B 行 ETA 不算重复。
+#           键里**不含** route / voy —— 跨航线段只要满足上面条件也会被合并。
+#           时间用 *Sort（%Y-%m-%d %H:%M，**含年份**），*Sort 为空时回退显示值
+#           （保留 OMIT / Mon 等文本标记之间的区别）。
+#           三个时间全为空的行不参与判定，一律保留；不会跟其他行撞成同一组。
+# 'exact' : 除 isSummary 外全部字段逐字相同才算重复（最保守）
 # 'off'   : 不去重
 FULL_DEDUP_MODE = 'biz'
 FULL_DEDUP_TIME_FIELDS = ("eta", "etb", "etd")
 
-# 重复组里留哪一条（用户 2026-10-28 指定改为 'last'）
+# 重复组里留哪一条（沿用 2026-10-28 确认的 'last'）
 #   'last'  : 保留【后出现的那条】整行数据，丢弃先出现的那条（默认）
 #             —— 业务上后写的通常是更正/更新的值（如换航线 PHASE IN）。
-#             跨航线段（键相同但 route 不同）时，同样保留后面那条 → 显示后面的航线。
-#   'first' : 保留先出现的那条（旧行为）
+#             跨航线段（船+港+任一时间相同但 route 不同）时同样保留后面那条。
+#   'first' : 保留先出现的那条
 FULL_DEDUP_KEEP = 'last'
 
-def _dedup_key(rec):
-    """业务去重键：船 + port + ETA/ETB/ETD。
+def _dedup_time_value(rec, field):
+    """去重比较用的时间值：优先带年份/时分的 *Sort，回退显示值。"""
+    s = str(rec.get(field + 'Sort', '') or '')
+    return s if s else str(rec.get(field, '') or '')
 
-    ⚠️ 时间值必须用 *Sort（%Y-%m-%d %H:%M，**含年份**）—— 显示列 eta/etb/etd
-       只有 'MM/DD HH:MM'，拿它当键会把 2025 与 2026 同一时刻的两条记录误判成
-       重复而合并（实测会把 2530 行误杀到 578 行）。
-    ⚠️ *Sort 对非 datetime 一律返回 ''，若直接用会让所有"无时间"的行撞成同一个键。
-       故 *Sort 为空时退回显示值，以保留 OMIT / Mon 等文本标记之间的区别。
-    ⚠️ 船要用【船身份 vid】而不是显示名: 改过名的船在旧/新航段里 vessel 分别是旧名/新名,
-       同一次挂靠若两边都出现, 用显示名做键就合并不掉(2026-11-06 自检发现)。
-       老大 Excel 没有 vid 时自动退回船名, 行为与改动前一致。
-    三个时间全为空 → 无从判断是否同一船期，返回 None，调用方保留该行不去重。
+def _dedup_groups(rows):
+    """并查集分组：同船身份 + 同港口 + 任一【对应时间字段】相同即同一重复组。
+
+    可传递：A 的 ETA 撞 B、B 的 ETB 撞 C → A/B/C 全部算重复，只保留最后一条。
+    返回 (root_of, groups)：root_of[i] 为第 i 行的根下标，groups 按根聚合所有行下标。
     """
-    parts = [str(rec.get('vid') or rec.get('vessel', '')), str(rec.get('port', ''))]
-    for _f in FULL_DEDUP_TIME_FIELDS:
-        _s = str(rec.get(_f + 'Sort', '') or '')
-        parts.append(_s if _s else str(rec.get(_f, '')))
-    if not any(parts[2:]):
-        return None
-    return tuple(parts)
+    parent = list(range(len(rows)))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            return
+        if ra < rb:
+            parent[rb] = ra
+        else:
+            parent[ra] = rb
+
+    by_key = {}
+    for i, rec in enumerate(rows):
+        base = (str(rec.get('vid') or rec.get('vessel', '')), str(rec.get('port', '')))
+        for _f in FULL_DEDUP_TIME_FIELDS:
+            _v = _dedup_time_value(rec, _f)
+            if not _v:
+                continue
+            _key = (base, _f, _v)
+            if _key in by_key:
+                union(i, by_key[_key])
+            else:
+                by_key[_key] = i
+
+    root_of = [find(i) for i in range(len(rows))]
+    groups = {}
+    for i, root in enumerate(root_of):
+        groups.setdefault(root, []).append(i)
+    return root_of, groups
 
 def _merge_remark(dst, src):
     """去重合并时保留备注：被丢弃行上的 remark 不能跟着消失。
@@ -505,53 +533,76 @@ def extract(excel_path, pic_map=None):
                 'isSummary':   r in summary_row_set,
             })
 
-    # ── Full Schedule 去重（2026-10-28 用户要求）──────────────────────────
-    # 同一条船如果出现两行【船期一模一样】的记录，只保留一行。
+    # ── Full Schedule 去重（2026-12-09 用户确认替换旧口径）─────────────────
+    # 同一条船 + 同一港口，只要 ETA / ETB / ETD 有一个对应字段相同即视为重复。
     # 重复来源通常是：同一段船期被多个源文件 / 多个 sheet 重复采集，
     #                或同一艘船在「在营」与「已下线船舶」目录里各留了一份。
     #
     # 口径由 FULL_DEDUP_MODE 控制（见文件顶部），默认 'biz'：
-    #   船 + port + ETA + ETB + ETD 五者全部相同即视为重复，只留一条。
-    #   （键里**不含** route / voy —— 用户 2026-10-28 明确指定的口径）
+    #   船身份 + 港口 + 任一对应时间字段相同 → 同一重复组（可传递）。
+    #   （键里**不含** route / voy —— 用户明确指定，跨航线段也会被合并）
     # 保留策略（FULL_DEDUP_KEEP，默认 'last'）：**数据以最后一条为准** ——
-    #   后出现的整行替换先出现的整行，并占据后者的位置。跨航线段（键相同但
-    #   route 不同）因此会保留【后面那条航线】，符合"换航线取最新"的语义。
+    #   后出现的整行替换先出现的整行，并占据后者的位置。
     #   isSummary（UI 派生高亮标记，非业务数据）单独处理：组内任一条被 Summary
     #   选中，保留下来的那条也要带上高亮，防止黄色标记在去重后丢失。
     if FULL_DEDUP_MODE == 'off':
         full_dedup_removed = 0
+    elif FULL_DEDUP_MODE == 'biz':
+        _root_of, _groups = _dedup_groups(full_schedule)
+        _sum_roots = set(_root_of[i] for i, _r in enumerate(full_schedule) if _r.get('isSummary'))
+        _seen, _kept, _deduped = {}, {}, []
+        for _i, _rec in enumerate(full_schedule):
+            _root = _root_of[_i]
+            if len(_groups[_root]) == 1:
+                # 唯一行（含三个时间全空的行）：直接保留，不参与合并
+                _deduped.append(_rec)
+                continue
+            _hit = _seen.get(_root)
+            if _hit is None:
+                # 该组首次出现：直接保留
+                _seen[_root] = len(_deduped)
+                _kept[_root] = _rec
+                _deduped.append(_rec)
+            elif FULL_DEDUP_KEEP == 'last':
+                # 重复且保留后者：作废先出现的那条，当前行顶替其位置
+                # 备注不随被作废的行一起丢 —— 同组是同一挂靠，备注应合并保留
+                _merge_remark(_rec, _kept[_root])
+                _deduped[_hit] = None
+                _seen[_root] = len(_deduped)
+                _kept[_root] = _rec
+                _deduped.append(_rec)
+            else:
+                # 'first' —— 保留先出现的那条，当前行丢弃
+                _merge_remark(_kept[_root], _rec)
+                continue
+        # 高亮标记补回保留行（_kept 与 _deduped 里的 dict 是同一对象，直接改即可）
+        for _root, _r in _kept.items():
+            if _root in _sum_roots:
+                _r['isSummary'] = True
+        _deduped = [_r for _r in _deduped if _r is not None]
+        full_dedup_removed = len(full_schedule) - len(_deduped)
+        full_schedule = _deduped
     else:
+        # 'exact' —— 除 isSummary 外全部字段逐字相同才算重复（保持旧行为）
         _seen, _kept, _sum, _deduped = {}, {}, {}, []
         for _rec in full_schedule:
-            if FULL_DEDUP_MODE == 'biz':
-                _key = _dedup_key(_rec)
-                if _key is None:
-                    # 三个时间全空：无法判定是否同一船期，一律保留
-                    _deduped.append(_rec)
-                    continue
-            else:  # 'exact' —— 除 isSummary 外全部字段逐字相同才算重复
-                _key = tuple(str(_v) for _k, _v in sorted(_rec.items()) if _k != 'isSummary')
+            _key = tuple(str(_v) for _k, _v in sorted(_rec.items()) if _k != 'isSummary')
             if _rec.get('isSummary'):
                 _sum[_key] = True
             _hit = _seen.get(_key)
             if _hit is None:
-                # 首次出现：直接保留
                 _seen[_key] = len(_deduped)
                 _kept[_key] = _rec
                 _deduped.append(_rec)
             elif FULL_DEDUP_KEEP == 'last':
-                # 重复且保留后者：作废先出现的那条，当前行顶替其位置
-                # 备注不随被作废的行一起丢 —— 两条是同一挂靠，备注应合并保留
                 _merge_remark(_rec, _kept[_key])
                 _deduped[_hit] = None
                 _seen[_key] = len(_deduped)
                 _kept[_key] = _rec
                 _deduped.append(_rec)
             else:
-                # 'first' —— 保留先出现的那条，当前行丢弃
                 _merge_remark(_kept[_key], _rec)
                 continue
-        # 高亮标记补回保留行（_kept 与 _deduped 里的 dict 是同一对象，直接改即可）
         for _k, _r in _kept.items():
             if _sum.get(_k):
                 _r['isSummary'] = True
