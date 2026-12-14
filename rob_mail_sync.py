@@ -388,6 +388,20 @@ def main():
     results = json.load(open(RESULTS, encoding="utf-8"))
     byname = {r["vessel"]: r for r in results}
     toks = build_fleet_tokens(results)
+    # 2026-12-14: 也用船期表(cul_daily_movement.html)的有效船建 token。
+    # 新船加进船期表但还没进 rob_results.json 时, 它的报告主题也能被认出来,
+    # 否则新船会被静默跳过(DEDE KORKUT/DDKK 漏抓就是这个原因)。
+    fleet_by_name = {}
+    try:
+        _fleet = R.load_fleet()
+        fleet_by_name = {v["vessel"]: v for v in _fleet}
+        extra_toks = build_fleet_tokens(_fleet)
+        known = {t for t, _ in toks}
+        toks += [x for x in extra_toks if x[0] not in known]
+        toks.sort(key=lambda x: -len(x[0]))
+        print("fleet schedule: %d vessels, +%d new tokens" % (len(fleet_by_name), len(extra_toks)))
+    except Exception as e:
+        print("[WARN] load_fleet for tokens failed: %s" % str(e)[:80])
     sender_map = build_sender_map(results)
     # merge the curated master->vessel map (vessel_senders.json), keyed by norm code
     try:
@@ -413,7 +427,24 @@ def main():
         lst = sorted(cands[vname], key=lambda x: x[0], reverse=True)  # newest first
         rec = byname.get(vname)
         if rec is None:
-            continue
+            # 船期表里的新船: 命中了它的报告但 rob_results.json 还没有它。
+            # 动态建空记录, 让后续 apply_hit 填充 —— 只在实际抓到报告时才建,
+            # 不会往主表塞永远没报告的空船行。
+            fl = fleet_by_name.get(vname)
+            if not fl:
+                continue
+            rec = {
+                "vessel": vname, "code": fl.get("code", ""),
+                "lane": fl.get("lane", ""), "pic": fl.get("pic", ""),
+                "rob_lsfo": None, "rob_hsfo": None, "rob_mgo": None, "rob_ulsfo": None,
+                "rob_bw": None, "rob_fw": None, "rob_refeer": None, "rob_speed": None,
+                "report_type": "", "report_time": None, "source": None,
+                "sender": "", "found": False,
+                "rob_draft_fwd": None, "rob_draft_mid": None, "rob_draft_aft": None,
+            }
+            byname[vname] = rec
+            results.append(rec)
+            print("  [NEW] %s (%s) added from fleet schedule" % (vname, fl.get("code", "")))
         cur_rt = (rec.get("report_time") or "")[:19]
         for ts, folder, eid, subj, via in lst:
             if eid in seen:
