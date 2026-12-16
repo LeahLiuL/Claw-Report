@@ -94,7 +94,7 @@ RETIRED_VESSEL_CODES = {
 # 大Excel列头(沿用旧文件标签, 与源C1..C16位置一一对应)
 COL_HEADERS = ["PORT","man in","wait","Proforma","ltm eta","ltm etd","VOY. NO",
                "date","ETA","ETB","ETD","run","Port Stay(hr)","fsp distance",
-               "speed","ETA Delay/Ahead"]
+               "speed","ETA Delay/Ahead","ETD Delay/Ahead"]
 
 # ── 船名变更(vessel rename) ────────────────────────────────────────────────
 # 用户 2026-11-06 确认的业务口径:
@@ -308,6 +308,7 @@ TARGET_HEADERS = {
     14: ["FSPDISTANCE", "FSP DISTANCE"],
     15: ["SPEED"],
     16: ["ETADELAY/AHEAD", "ETA DELAY/AHEAD"],
+    17: ["ETDDELAY/AHEAD", "ETD DELAY/AHEAD"],   # ETD Delay/Ahead(源文件第17列)
 }
 
 def nearest_voy_upward(rows, idx):
@@ -404,11 +405,21 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
     """
     wb = openpyxl.load_workbook(path, data_only=True)
     ws = _pick_data_sheet(wb)
-    # 找表头行(PORT)
+    # 找表头行(PORT) —— 2026-12-16: 部分船(如 NEW THINKER/ZHONG LIAN SHAN TOU)源文件
+    # 在 A 列前插入了空列, PORT 表头被挤到 B 列。这里扫前若干列找 PORT, 并记录其列号,
+    # 后续所有"绝对列引用"(C1/C4/C9/remark 等)按 shift 平移, 使偏移文件也能正确读取。
+    # PORT 仍在 A 列时 shift=0, 对其余船完全无影响。
     hr = None
+    port_col = 1
     for r in range(1, min(ws.max_row, 200) + 1):
-        if norm(ws.cell(r, 1).value) == "PORT":
-            hr = r; break
+        for pc in range(1, 6):   # 只在前 5 列找 PORT, 避免扫到数据区误判
+            if norm(ws.cell(r, pc).value) == "PORT":
+                hr = r; port_col = pc; break
+        if hr is not None:
+            break
+    shift = port_col - 1
+    if shift:
+        print(f"  [提示] {os.path.basename(path)}: PORT 表头在 {chr(64+port_col)} 列, 已自动平移列读取(shift={shift})")
     if hr is None:
         print(f"  [WARN] 首张表 '{ws.title}' 无 PORT 表头, 该船源文件未产出数据(请确认首表是否为船期数据)")
         return {"route": "", "code": None, "rows": []}
@@ -456,24 +467,24 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
     # 仅在已知本船代码(vessel_markers 非空)时登记, 无法确认归属时保持保守不登记。
     if AUTO_ABSORB_LANES and vessel_markers:
         for _r in range(hr + 1, ws.max_row + 1):
-            _c1 = ws.cell(_r, 1).value
+            _c1 = ws.cell(_r, 1 + shift).value
             if _c1 is None or not isinstance(_c1, str):
                 continue
             _s1 = norm(_c1)
             if not _s1 or _s1 == "PORT" or _s1 in vessel_markers:
                 continue
-            _c9 = ws.cell(_r, 9).value
+            _c9 = ws.cell(_r, 9 + shift).value
             if isinstance(_c9, datetime):
                 continue
-            _c4 = ws.cell(_r, 4).value
+            _c4 = ws.cell(_r, 4 + shift).value
             _c4s = norm(_c4) if isinstance(_c4, str) and not isinstance(_c4, datetime) else ""
             _c9s = norm(_c9) if isinstance(_c9, str) and not isinstance(_c9, datetime) else ""
             if (_c4s in vessel_markers or _c9s in vessel_markers) and not is_port_code(_c1):
                 register_lane(_c1, os.path.basename(path))
 
     for r in range(hr - 1, 0, -1):
-        c1v = ws.cell(r, 1).value
-        c9v = ws.cell(r, 9).value
+        c1v = ws.cell(r, 1 + shift).value
+        c9v = ws.cell(r, 9 + shift).value
         if code is None and c9v is not None and not isinstance(c9v, datetime):
             code = c9v
         if c1v is None:
@@ -486,7 +497,7 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
         det = detect_route(vessel_code, c1v, c9v)
         if det:
             route = det
-            _apply_seg_name(ws.cell(r, 4).value, c9v)   # 首个 PORT 表头之上的段名
+            _apply_seg_name(ws.cell(r, 4 + shift).value, c9v)   # 首个 PORT 表头之上的段名
             break
         # 该行 C1 就是本船的船名/船代码(段头的船名单元格), 不是航线 —— 继续向上找
         if vessel_markers and s1 in vessel_markers:
@@ -495,18 +506,18 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
         # 新 lane: 段标题行(C1 非港口码)原样保留为航线; 港口码不当航线, 继续向上找
         if not is_port_code(c1v):
             route = str(c1v).strip()
-            _apply_seg_name(ws.cell(r, 4).value, c9v)
+            _apply_seg_name(ws.cell(r, 4 + shift).value, c9v)
             break
     if not route:
         # 兜底: R1C1 原文(仅当上方真的无任何段标题行时); 港口码会被 is_port_code 否决。
         # R1C1 若就是本船名/船代码(如 ZGCD), 也不当航线 —— 交给下面的 lanes_in_file 继承真实航线。
-        c1_r1 = ws.cell(1, 1).value
+        c1_r1 = ws.cell(1, 1 + shift).value
         if vessel_markers and norm(c1_r1) in vessel_markers:
             route = ""
         else:
             route = str(c1_r1).strip() if (c1_r1 and not is_port_code(c1_r1)) else ""
     if code is None:
-        code = ws.cell(1, 9).value
+        code = ws.cell(1, 9 + shift).value
     # 源表头归一名 -> 源列号
     src_hdr = {}
     for c in range(1, ws.max_column + 1):
@@ -524,20 +535,20 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
     raw = []
     current_route = route   # 初始航线, 遇到中间段标题行会切换
     for r in range(hr + 1, ws.max_row + 1):
-        c1 = ws.cell(r, 1).value
+        c1 = ws.cell(r, 1 + shift).value
         if c1 is None: continue
         s1 = norm(c1)
         if s1 == "PORT": continue          # 多段航次表, 跳过重复列头继续读
         # ── 段标题检测(两层) ──
         # 1. KNOWN_LANES 匹配 C1/C9 (已知航线码)
-        c9_val = ws.cell(r, 9).value
+        c9_val = ws.cell(r, 9 + shift).value
         seg_route = detect_route(vessel_code, c1, c9_val)
         if seg_route:
             current_route = seg_route
-            _apply_seg_name(ws.cell(r, 4).value, c9_val)
+            _apply_seg_name(ws.cell(r, 4 + shift).value, c9_val)
             continue    # 段标题行本身不作为数据行
         # 2. 回退: C4 或 C9 匹配船代码/文件夹名 (未知航线码, 但段标题行总有船名)
-        c4_val = ws.cell(r, 4).value
+        c4_val = ws.cell(r, 4 + shift).value
         c4_str = norm(c4_val) if isinstance(c4_val, str) else ""
         c9_str = norm(c9_val) if isinstance(c9_val, str) and not isinstance(c9_val, datetime) else ""
         # 该行 C1 就是本船的船名/船代码(段头的船名单元格) -> 不是航线, 也不改变当前航线。
@@ -552,7 +563,7 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
             _apply_seg_name(c4_val, c9_val)
             continue
         display = {}
-        for tcol in range(1, 17):
+        for tcol in range(1, 18):   # 1..17, 含第17列 ETD Delay/Ahead
             sc = col_map.get(tcol)
             display[tcol] = ws.cell(r, sc).value if sc else None
         etb = display.get(10)
@@ -562,7 +573,7 @@ def read_source(path, vessel_code=None, folder_name=None, alias_names=None, name
             "etb": etb,
             "voy_raw": norm_voy(display.get(7)),
             "port": s1,
-            "remark": ws.cell(r, 18).value or ws.cell(r, 19).value,
+            "remark": ws.cell(r, 18 + shift).value or ws.cell(r, 19 + shift).value,
             "row_route": current_route,      # ← 该行所属的实际航线(支持一船多段)
             "seg_disp": cur_seg_disp,        # ← 该段标题里的船名(已知才采用, 空=用当前显示名)
         })
@@ -919,6 +930,12 @@ def main():
             print(f"  [{base}] 拆为 {len(active_segments)} 个航线段(仅窗口内有数据): {_desc}")
         elif len(active_segments) == 0:
             # 整个文件都没有窗口内数据 — 保留第一段(船仍显示, 只是无港口行)
+            if not sub_routes:
+                # 源文件没有任何有效数据行(如 sheet 无 PORT 表头 / 格式异常, 例 NWTR),
+                # sub_routes 为空 -> next(iter()) 会抛 StopIteration 中断整条流水线。
+                # 跳过该船, 让其余船照常生成; 它会在页面上暂时消失, 待源文件修复后自动回来。
+                print(f"  [WARN] {base}: 源文件无有效数据行(表头/格式异常), 本次跳过该船(不影响其余船)")
+                continue
             first_k = next(iter(sub_routes))
             active_segments = {first_k: sub_routes[first_k]}
         for (sub_r, seg_name), sub_rows in active_segments.items():
@@ -1020,7 +1037,7 @@ def main():
                 d = rr["etb"].date()
                 if not (lo <= d <= hi):
                     continue
-                for c in range(1, 17):
+                for c in range(1, 18):   # 写 1..17, 含第17列 ETD Delay/Ahead
                     setc(row, c, rr["display"].get(c), bd=True)
                 row += 1; shown += 1
             # Remark: 源文件所有行 remark, 不限于最接近今天
