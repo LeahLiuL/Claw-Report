@@ -426,15 +426,32 @@ def main():
     except Exception as e:
         print("[WARN] load_fleet for tokens failed: %s" % str(e)[:80])
     sender_map = build_sender_map(results)
-    # merge the curated master->vessel map (vessel_senders.json), keyed by norm code
+    # merge the curated master->vessel map (vessel_senders.json), keyed by norm code.
+    # 2026-12-17: JSON 的 key 是小写无空格船名变体(如 dbrjfbh / hongdaxin708), 不是
+    # rob_results.json 里的真实船名。collect_candidates 用 sender_map 得到的值当
+    # vname 去 byname 查记录 —— 必须解析回真实船名, 否则 sender 命中也会被丢弃。
+    # 这样以后只要在 vessel_senders.json 加 "变体key": "发件邮箱", 就能秒级匹配。
     try:
         vs = json.load(open(os.path.join(ROB_DIR, "vessel_senders.json"),
                             encoding="utf-8"))
+        name_by_norm = {}
+        for r in results:
+            name_by_norm.setdefault(norm(r.get("vessel")), r["vessel"])
+            if r.get("code"):
+                name_by_norm.setdefault(norm(r["code"]), r["vessel"])
         for k, v in vs.items():
             if isinstance(v, str) and "@" in v:
-                sender_map.setdefault(v.strip().lower(), k)
-    except Exception:
-        pass
+                real = name_by_norm.get(norm(k))
+                if not real:
+                    # 船期表里可能有、但 ROB 表还没有的船, 用 schedule 名单解析
+                    real = next((fn for fk, fn in name_by_norm.items()
+                                 if fk == norm(k)), None)
+                if real:
+                    sender_map.setdefault(v.strip().lower(), real)
+                else:
+                    print("  [WARN] sender map key '%s' -> no vessel in fleet" % k)
+    except Exception as e:
+        print("[WARN] vessel_senders.json merge failed: %s" % str(e)[:80])
     print("fleet: %d vessels, %d match tokens, %d senders"
           % (len(results), len(toks), len(sender_map)))
 
