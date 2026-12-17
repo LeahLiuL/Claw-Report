@@ -259,6 +259,14 @@ def main():
         print("  %-10s %4d reports %6d cells -> %-10s (%6.0f KB)"
               % (key, len(reports), keycells, key + ".enc", len(enc) / 1024))
 
+    # If nothing was rewritten, keep the previous manifest bytes identical so
+    # daily runs with no new reports produce ZERO git changes (no noisy commit).
+    if changed == 0 and os.path.exists(MANIFEST):
+        try:
+            old = json.load(open(MANIFEST, encoding="utf-8"))
+            manifest["updated"] = old.get("updated", manifest["updated"])
+        except Exception:
+            pass
     with open(MANIFEST, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
     with open(STATE, "w", encoding="utf-8") as f:
