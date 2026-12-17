@@ -6550,7 +6550,7 @@ function doLogin(){
     var start=function(){
       var lo=document.getElementById('loginOverlay');
       if(lo) lo.classList.add('hidden');
-      init();
+      runInit();
       if(btn){ btn.disabled=false; btn.textContent='Sign In'; }
     };
     if(window.requestAnimationFrame) requestAnimationFrame(function(){ setTimeout(start,0); });
@@ -7361,35 +7361,58 @@ function init(){
 }
 // init() only called after login success (see LOGIN section above)
 
-// ── 历史年份数据 + 年份切换（2019-2025）─────────────────────────────────
-// 通过 ?year=2019..2025 在 init() 之前替换 TODAY_DATA；init 仍只执行一次，
-// 因此不会重复绑定事件，也不会把历史数据写进 snapshot（见 saveSnapshot 守卫）。
-const HIST_DATA = __HIST_DATA__;
+// ── 历史年份（2019-2025）：静态 JSON，按 ?year= 按需加载，不内嵌进 HTML ──
+// history_YYYY.json 随仓库静态提交；每日自动更新只重生成当年 HTML，
+// 不扫描 P 盘、也不重新生成历史 JSON。
+const HIST_YEARS = __HIST_YEARS__;
+var _histPending = null;
+var _histInited = false;
 function switchYear(y){
   location.href = location.pathname + (y==='2026' ? '' : ('?year=' + encodeURIComponent(y)));
 }
+function _setYearSel(y){
+  var _sel = document.getElementById('yearSel');
+  if(_sel) _sel.value = y;
+}
+function _applyHistData(d, y){
+  var _keep = {portRegionMap: TODAY_DATA.portRegionMap, laneTradeMap: TODAY_DATA.laneTradeMap};
+  Object.keys(TODAY_DATA).forEach(function(k){ delete TODAY_DATA[k]; });
+  Object.assign(TODAY_DATA, d, _keep);
+  window.__HIST_YEAR = y;
+}
+// init() 只允许执行一次；有历史年份时等 JSON 加载完再跑
+function runInit(){
+  if(_histInited) return;
+  var _go = function(){ if(!_histInited){ _histInited = true; init(); } };
+  if(_histPending) _histPending.then(_go); else _go();
+}
 (function(){
-  try{
-    var _y = new URLSearchParams(location.search).get('year');
-    if(_y && _y !== '2026' && HIST_DATA && HIST_DATA[_y]){
-      var _keep = {portRegionMap: TODAY_DATA.portRegionMap, laneTradeMap: TODAY_DATA.laneTradeMap};
-      Object.keys(TODAY_DATA).forEach(function(k){ delete TODAY_DATA[k]; });
-      Object.assign(TODAY_DATA, HIST_DATA[_y], _keep);
-      window.__HIST_YEAR = _y;
-    }
-    var _sel = document.getElementById('yearSel');
-    if(_sel) _sel.value = (window.__HIST_YEAR || '2026');
-  }catch(e){ console.warn('hist switch failed', e); }
+  var _y = new URLSearchParams(location.search).get('year');
+  if(_y && _y !== '2026' && HIST_YEARS.indexOf(_y) >= 0){
+    _setYearSel(_y);
+    var _h = document.getElementById('headerDate');
+    if(_h) _h.textContent = 'Loading ' + _y + ' schedule…';
+    _histPending = fetch('history_' + _y + '.json?v=20261217')
+      .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(d){ _applyHistData(d, _y); })
+      .catch(function(e){
+        console.warn('hist load failed', e);
+        var _h2 = document.getElementById('headerDate');
+        if(_h2) _h2.textContent = 'Could not load ' + _y + ' schedule; showing 2026 YTD';
+        _setYearSel('2026');
+      });
+  } else {
+    _setYearSel('2026');
+  }
 })();
 
 // ── Bootstrap: if already authenticated this session, render immediately ──
 // Placed at the very end so every top-level data assignment (MAINT_RECORDS,
-// TODAY_DATA, COLUMN_DEFS_*, …) has executed before init() runs. Running it
-// earlier (at parse time) left MAINT_RECORDS undefined on reload.
+// TODAY_DATA, COLUMN_DEFS_*, …) has executed before init() runs.
 if(loginRememberOk()){
   var _lo = document.getElementById('loginOverlay');
   if(_lo) _lo.classList.add('hidden');
-  init();
+  runInit();
 }
 </script>
 </body>
@@ -7439,40 +7462,13 @@ def main():
     col_defs_summary = [{"key":c[0],"label":c[1],"defaultVisible":c[2]} for c in SUMMARY_COLUMNS]
     col_defs_full    = [{"key":c[0],"label":c[1],"defaultVisible":c[3]} for c in FULL_COLUMNS]
 
-    # ── 历史年份数据（2019-2025）：读取 history_YYYY.json 内嵌到页面 ──
-    # 注意：history_*.json 随仓库一起提交，位于 SCRIPT_DIR；GEN_DIR（P 盘生成结果目录）
-    # 里可能没有，所以两个位置都要找，避免 auto_update 重建时把 HIST_DATA 变成空对象。
-    _hist_dirs = []
-    for _d in (GEN_DIR, SCRIPT_DIR, os.getcwd()):
-        if _d and _d not in _hist_dirs:
-            _hist_dirs.append(_d)
-    hist_data = {}
-    for _hy in ('2019', '2020', '2021', '2022', '2023', '2024', '2025'):
-        _hp = None
-        for _d in _hist_dirs:
-            _cand = os.path.join(_d, 'history_%s.json' % _hy)
-            if os.path.exists(_cand):
-                _hp = _cand
-                break
-        if _hp:
-            try:
-                with open(_hp, encoding='utf-8') as _hf:
-                    hist_data[_hy] = json.load(_hf)
-                print('  -> hist %s: %d rows (%s)' % (_hy, len(hist_data[_hy].get('fullSchedule', [])), _hp))
-            except Exception as _he:
-                print('  [WARN] load %s failed: %s' % (_hp, _he))
-        else:
-            print('  [WARN] history_%s.json not found in %s (year %s disabled)'
-                  % (_hy, _hist_dirs, _hy))
-
-    # 硬保护：历史数据缺失时不要静默产出空年份选择器
-    if not hist_data:
-        print('  [WARN] hist_data is EMPTY - year selector will be inert', flush=True)
-
+    # 历史年份为静态 JSON 文件（history_YYYY.json 随仓库提交），
+    # 由页面按 ?year= 异步按需加载；生成器不读取、不扫描、不重生成历史数据。
+    hist_years = ['2019', '2020', '2021', '2022', '2023', '2024', '2025']
 
     html = HTML_TEMPLATE
     html = html.replace('__TODAY_DATA__',       json.dumps(data, ensure_ascii=False))
-    html = html.replace('__HIST_DATA__',        json.dumps(hist_data, ensure_ascii=False, separators=(',', ':')))
+    html = html.replace('__HIST_YEARS__',       json.dumps(hist_years, ensure_ascii=False))
     html = html.replace('__COLUMN_DEFS_SUMMARY__', json.dumps(col_defs_summary, ensure_ascii=False))
     html = html.replace('__COLUMN_DEFS_FULL__',    json.dumps(col_defs_full,    ensure_ascii=False))
     html = html.replace('__MAINT_DATA__',          json.dumps(maint, ensure_ascii=False))
