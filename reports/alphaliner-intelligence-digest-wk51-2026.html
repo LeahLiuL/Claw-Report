@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CUL Alphaliner Intelligence Digest | 2026-12-17</title>
+<style>
+:root{--primary:#003366;--accent:#E8A020;--bg:#F4F6FA;--card:#fff;--text:#222;--muted:#666;--border:#DDE3ED;--red:#C0392B;--green:#27AE60;--orange:#E67E22;--blue:#2980B9;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+.header{background:linear-gradient(135deg,#001f4d 0%,#003366 60%,#004080 100%);color:#fff;}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:18px 32px 14px;}
+.logo-badge{background:var(--accent);color:#fff;font-weight:800;font-size:22px;padding:8px 16px;border-radius:6px;letter-spacing:2px;}
+.logo-area{display:flex;align-items:center;gap:14px;}
+.lang-switch{display:flex;gap:8px;}
+.lang-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 16px;border-radius:20px;cursor:pointer;font-size:13px;}
+.lang-btn.active,.lang-btn:hover{background:var(--accent);border-color:var(--accent);}
+.header-meta{background:rgba(0,0,0,.25);padding:10px 32px;display:flex;gap:24px;font-size:12px;opacity:.85;flex-wrap:wrap;}
+.hero{background:linear-gradient(90deg,#002855 0%,#003a72 100%);padding:22px 32px;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;}
+.stat-card{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:16px 12px;text-align:center;color:#fff;}
+.stat-card .num{font-size:28px;font-weight:800;color:var(--accent);}
+.stat-card .lbl{font-size:11px;opacity:.8;margin-top:4px;}
+.stat-card .sub{font-size:10px;opacity:.6;margin-top:2px;}
+.toolbar{background:#fff;border-bottom:2px solid var(--border);padding:14px 32px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.dept-btn{border:1.5px solid var(--border);background:#fff;color:var(--muted);padding:7px 14px;border-radius:20px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;white-space:nowrap;}
+.dept-btn.active{color:#fff !important;}
+.dept-btn[data-dept="all"].active{background:var(--primary);border-color:var(--primary);}
+.dept-btn[data-dept="management"].active{background:#6C3483;border-color:#6C3483;}
+.dept-btn[data-dept="sales"].active{background:#1A5276;border-color:#1A5276;}
+.dept-btn[data-dept="ops"].active{background:#154360;border-color:#154360;}
+.dept-btn[data-dept="bunker"].active{background:#784212;border-color:#784212;}
+.dept-btn[data-dept="finance"].active{background:#1B4F72;border-color:#1B4F72;}
+.dept-btn[data-dept="equipment"].active{background:#145A32;border-color:#145A32;}
+.dept-btn[data-dept="legal"].active{background:#6E2C00;border-color:#6E2C00;}
+.dept-btn[data-dept="it"].active{background:#0D47A1;border-color:#0D47A1;}
+.main{display:grid;grid-template-columns:1fr 360px;gap:0;min-height:calc(100vh - 260px);}
+.feed{padding:24px 28px;overflow-y:auto;}
+.sidebar{background:#fff;border-left:2px solid var(--border);position:sticky;top:61px;height:calc(100vh - 260px);overflow-y:auto;}
+.sidebar-header{padding:16px 20px;background:var(--primary);color:#fff;font-weight:700;font-size:14px;}
+.sidebar-content{padding:20px;}
+.sidebar-placeholder{text-align:center;color:var(--muted);padding:60px 20px;font-size:13px;line-height:1.8;}
+.feed-grid{display:grid;gap:16px;}
+.article-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:18px 20px;cursor:pointer;transition:all .2s;border-left:4px solid var(--primary);}
+.article-card:hover{box-shadow:0 4px 18px rgba(0,51,102,.12);transform:translateY(-2px);}
+.article-card.selected{border-left-color:var(--accent);box-shadow:0 0 0 2px rgba(232,160,32,.25);}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px;}
+.dept-tag{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;}
+.t-management{background:#6C3483;} .t-sales{background:#1A5276;} .t-ops{background:#154360;}
+.t-bunker{background:#784212;} .t-finance{background:#1B4F72;} .t-equipment{background:#145A32;}
+.t-legal{background:#6E2C00;} .t-it{background:#0D47A1;}
+.impact-badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;}
+.i-high{background:#FDEDEC;color:#C0392B;border:1px solid #F5B7B1;}
+.i-medium{background:#FEF9E7;color:#B7770D;border:1px solid #F9E79F;}
+.i-low{background:#EAFAF1;color:#1E8449;border:1px solid #A9DFBF;}
+.i-monitor{background:#EBF5FB;color:#1A5276;border:1px solid #AED6F1;}
+.card-title{font-size:15px;font-weight:700;color:var(--primary);line-height:1.4;margin-bottom:5px;}
+.card-title-zh{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.5;}
+.card-excerpt{font-size:13px;color:#444;line-height:1.6;margin-bottom:10px;}
+.card-meta{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--muted);}
+.card-meta .src{font-weight:600;color:var(--primary);}
+.cul-bar{background:linear-gradient(90deg,#EBF5FB,#fff);border:1px solid #AED6F1;border-radius:8px;padding:10px 14px;margin-top:10px;}
+.cul-bar-label{font-size:10px;font-weight:700;color:#1A5276;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.cul-bar-text{font-size:12px;color:#2C3E50;line-height:1.5;}
+/* Sidebar detail */
+.detail-title{font-size:15px;font-weight:800;color:var(--primary);line-height:1.4;margin:10px 0 5px;}
+.detail-title-zh{font-size:12px;color:var(--muted);margin-bottom:12px;}
+.detail-sec{margin-bottom:14px;}
+.detail-sec h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:5px;}
+.detail-sec p{font-size:12px;line-height:1.6;color:#333;}
+.impact-box{background:linear-gradient(135deg,#EBF5FB,#F8FBFF);border:2px solid #2980B9;border-radius:10px;padding:14px;margin-top:14px;}
+.impact-box h4{font-size:10px;font-weight:700;color:#1A5276;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.imp-item{display:flex;gap:6px;font-size:12px;line-height:1.5;margin-bottom:4px;}
+/* Market */
+.market-section{background:#fff;border-top:2px solid var(--border);}
+.market-tabs{display:flex;border-bottom:2px solid var(--border);padding:0 32px;}
+.market-tab{padding:14px 20px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);margin-bottom:-2px;}
+.market-tab.active{color:var(--primary);border-bottom-color:var(--primary);}
+.market-panel{display:none;padding:24px 32px;}
+.market-panel.active{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.mcard{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.mcard h4{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:10px;text-transform:uppercase;}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.mrow:last-child{border:none;}
+.mval{font-weight:700;}
+.up{color:var(--red);} .dn{color:var(--green);} .neu{color:var(--muted);}
+.footer{background:var(--primary);color:rgba(255,255,255,.7);padding:16px 32px;font-size:11px;display:flex;justify-content:space-between;}
+[data-lang="en"] .zh{display:none;}
+[data-lang="zh"] .en{display:none;}
+.hidden{display:none !important;}
+@media(max-width:900px){.main{grid-template-columns:1fr;}.hero{grid-template-columns:repeat(3,1fr);}.market-panel.active{grid-template-columns:1fr 1fr;}.sidebar{display:none;}}
+</style>
+</head>
+<body data-lang="en">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-area">
+      <div class="logo-badge">CUL</div>
+      <div>
+        <div style="font-size:18px;font-weight:800;">Alphaliner Intelligence Digest</div>
+        <div style="font-size:12px;opacity:.8;margin-top:3px;">Daily Shipping Intelligence &nbsp;|&nbsp; 每日航运情报 &nbsp;·&nbsp; December 17, 2026 / 2026年12月17日</div>
+      </div>
+    </div>
+    <div class="lang-switch">
+      <button class="lang-btn active" onclick="setLang('en',this)">EN</button>
+      <button class="lang-btn" onclick="setLang('zh',this)">中文</button>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span>📡 <span class="en">Sources: Alphaliner WK50 (paid) · Drewry · SSE · Ship&amp;Bunker · OilPriceAPI · Linerlytica</span><span class="zh">数据源：Alphaliner WK50（付费版）· 德路里 · 上海航交所 · Ship&amp;Bunker · OilPriceAPI · Linerlytica</span></span>
+    <span>📅 <span class="en">Period: Dec 10 – Dec 17, 2026</span><span class="zh">报告周期：2026年12月10日–17日</span></span>
+    <span>🔄 <span class="en">Auto-generated 08:30 CST</span><span class="zh">自动生成 08:30 北京时间</span></span>
+    <span>🚢 <span class="en">Routes: TW / SEA / ME / Red Sea / Med / Intra-Asia</span><span class="zh">航线：台湾/东南亚/中东/红海/地中海/亚洲内</span></span>
+  </div>
+</div>
+
+<!-- HERO STATS -->
+<div class="hero">
+  <div class="stat-card"><div class="num">15</div><div class="lbl en">Total Articles</div><div class="lbl zh">情报总数</div><div class="sub">This Week | 本周</div></div>
+  <div class="stat-card"><div class="num">12</div><div class="lbl en">CUL Direct Impact</div><div class="lbl zh">CUL直接影响</div><div class="sub">High+Medium | 高+中</div></div>
+  <div class="stat-card"><div class="num" style="color:#F0AD00;">3,715.63</div><div class="lbl en">SCFI Index</div><div class="lbl zh">SCFI指数</div><div class="sub">▲109.19 · 3rd gain, 2026 high | 三连涨年内高</div></div>
+  <div class="stat-card"><div class="num" style="color:#F0AD00;">$770.50</div><div class="lbl en">VLSFO Singapore</div><div class="lbl zh">新加坡VLSFO</div><div class="sub">/mt · Brent $83.15 | Hormuz mines</div></div>
+  <div class="stat-card"><div class="num">8</div><div class="lbl en">Departments</div><div class="lbl zh">部门覆盖</div><div class="sub"><span style="background:#0D47A1;color:#fff;padding:1px 6px;border-radius:6px;font-size:9px;">IT NEW</span></div></div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <button class="dept-btn active" data-dept="all" onclick="filterDept('all',this)">
+    <span class="en">All Departments</span><span class="zh">全部部门</span>
+  </button>
+  <button class="dept-btn" data-dept="management" onclick="filterDept('management',this)">⚡ <span class="en">Management</span><span class="zh">管理层</span></button>
+  <button class="dept-btn" data-dept="sales" onclick="filterDept('sales',this)">💼 <span class="en">Sales &amp; Commercial</span><span class="zh">销售商务</span></button>
+  <button class="dept-btn" data-dept="ops" onclick="filterDept('ops',this)">🚢 <span class="en">Operations &amp; Fleet</span><span class="zh">运营船队</span></button>
+  <button class="dept-btn" data-dept="bunker" onclick="filterDept('bunker',this)">⛽ <span class="en">Procurement/Bunker</span><span class="zh">采购/燃油</span></button>
+  <button class="dept-btn" data-dept="finance" onclick="filterDept('finance',this)">📊 <span class="en">Finance</span><span class="zh">财务</span></button>
+  <button class="dept-btn" data-dept="equipment" onclick="filterDept('equipment',this)">📦 <span class="en">Container Equipment</span><span class="zh">集装箱设备</span></button>
+  <button class="dept-btn" data-dept="legal" onclick="filterDept('legal',this)">⚖️ <span class="en">Legal &amp; Compliance</span><span class="zh">法务合规</span></button>
+  <button class="dept-btn" data-dept="it" onclick="filterDept('it',this)" style="border-color:#0D47A1;">💻 <span class="en">IT (NEW)</span><span class="zh">IT（新增）</span></button>
+  <div style="margin-left:auto;background:#F4F6FA;border:1.5px solid var(--border);border-radius:20px;padding:6px 14px;display:flex;gap:8px;align-items:center;">
+    <span style="color:var(--muted);">🔍</span>
+    <input type="text" placeholder="Search articles... 搜索情报..." oninput="searchCards(this.value)" style="border:none;background:transparent;outline:none;font-size:13px;width:200px;">
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main">
+  <div class="feed">
+    <div class="feed-grid" id="feedGrid">
+
+<!-- ====== ARTICLE CARDS ====== -->
+
+<!-- 1. ⚡ Management - HIGH -->
+<div class="article-card" data-dept="management" onclick="showDetail(this)" data-id="1">
+  <div class="card-top">
+    <span class="dept-tag t-management">⚡ Management</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">Alphaliner Title Story: Hapag-Lloyd &amp; FIMI Submit Sweetened ZIM Bid — New ZIM Gets 25 Ships / 2.0 Mteu, Golden Share, Q1 2027 Close</div>
+  <div class="card-title-zh zh">Alphaliner头条：赫伯罗特与FIMI加价收购ZIM——新ZIM获25艘船/200万TEU、黄金股、Q1 2027完成</div>
+  <div class="card-excerpt en">Issue 50's lead corporate story: Hapag-Lloyd and partner FIMI Opportunity Funds this week submitted a 'significantly improved' offer to the Israeli government for ZIM, the world's 10th-largest container carrier, after Israel halted review of the previous proposal in October. Under the revised terms, a spun-off 'New ZIM' would get 25 vessels (up from 16), lifting annual carrying capacity from 1.1 Mteu to 2.0 Mteu — 1.5x ZIM's current Israel inbound/outbound capacity, making it the world's 15th-largest line. Services double from three to six, adding Far East, Northern Europe and Adriatic loops on top of the proposed Med-USEC, Intra-Mediterranean and Black Sea services. Germany and Hamburg intend to guarantee a slot-purchase agreement under which Hapag reserves part of New ZIM's capacity. Equity rises from USD 700M to ~USD 1bn with no financial debt and dividend caps; New ZIM gets a 60,000-box fleet (10,000 owned) and sole authority over shipping decisions, with a strengthened Golden Share requiring state approval for any 10%+ stake. Israel's new government under PM Gadi Eisenkot was sworn in Dec 10; Hapag CEO Rolf Habben Jansen still expects closure in H2 Q1 2027.</div>
+  <div class="card-excerpt zh">第50期头条企业报道：赫伯罗特与伙伴FIMI机会基金本周向以色列政府提交对全球第10大集装箱船司ZIM的'显著改善'报价——此前以色列10月暂停审议旧方案。按修订条款，分拆出的'新ZIM'将获25艘船（原为16艘），年运力从110万TEU升至200万TEU——为ZIM当前进出以色列运力的1.5倍，使其成为全球第15大船司。航线从3条翻倍至6条，在原拟地中海-美东、地中海内、黑海航线外新增远东、北欧与亚得里亚海。德国与汉堡市拟为舱位采购协议提供担保，赫伯罗特预留并采购新ZIM部分运力。股权从7亿美元增至约10亿美元、无金融负债并设股息上限；新ZIM获6万箱船队（自有1万箱）及对航运决策的完全自主权，强化黄金股要求任何10%以上持股须经国家批准。以色列新总理Gadi Eisenkot政府12月10日宣誓；赫伯罗特CEO仍预期2027年Q1下半段完成交割。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50</span><span>Dec 15, 2026</span><span>💼 M&A / Corporate</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) A Hapag-controlled New ZIM with 2.0 Mteu and six services adds a powerful Israel-linked player on Med-USEC and Black Sea trades — Sales should model how a guaranteed Hapag slot agreement could tighten capacity and rate discipline on CUL's Med/Gulf corridors from 2027; (2) New loops to the Far East and Northern Europe mean a future competitor on Asia-Europe — watch the slot-purchase structure as an early signal of Hapag's 2027 network intent; (3) The state-guaranteed slot model is novel — Legal should note it as a precedent for how national cargo-reservation clauses may appear in other state-linked carrier deals; (4) Timing is Q1 2027, coinciding with the US-China truce expiry and pre-CNY peak — treat it as one input in a volatile Q1 planning scenario, not a near-term rate catalyst.</div>
+    <div class="cul-bar-text zh">（1）赫伯罗特控制的新ZIM拥有200万TEU与6条航线，将在地中海-美东与黑海增加强势以色列关联玩家——销售应建模保证舱位协议如何从2027年收紧CUL地中海/海湾走廊的运力与运价纪律；（2）新增远东与北欧航线意味着未来亚洲-欧洲竞争者——关注舱位采购结构作为赫伯罗特2027网络意图的早期信号；（3）国家担保舱位模式新颖——法务应将其作为国家货运保留条款在其他国有船司交易中可能出现的先例记录；（4）时点为2027年Q1，与中美休战到期及春节前高峰重合——应作为Q1波动情景的一个输入，而非近期运价催化剂。</div>
+  </div>
+</div>
+
+<!-- 2. 💼 Sales & Commercial - HIGH -->
+<div class="article-card" data-dept="sales" onclick="showDetail(this)" data-id="2">
+  <div class="card-top">
+    <span class="dept-tag t-sales">💼 Sales &amp; Commercial</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">SCFI Climbs 3.03% to 3,715.63 — Third Straight Gain &amp; 2026 High; Europe +13.2% / Med +10.9% Lead, USWC -3.15%; WCI $4,358 (+1%); Mid-Dec FAK Wall to $4,500–5,600</div>
+  <div class="card-title-zh zh">SCFI涨3.03%至3,715.63——三连涨创2026年新高；欧洲+13.2%/地中海+10.9%领涨，美西-3.15%；WCI 4,358美元（+1%）；12月中FAK墙至4,500–5,600美元</div>
+  <div class="card-excerpt en">The Shanghai Shipping Exchange's Dec 11 reading extended the rally: SCFI 3,715.63 (+109.19, +3.03%), a third consecutive weekly gain and a 2026 high, surpassing the 3,687.83 peak set on Sep 18. The advance was Europe-led — Far East to Europe $2,969/TEU (+13.2%), Mediterranean $4,394/TEU (+10.9%), Persian Gulf (Dubai) $7,325/TEU (+5.2%), South America (Santos) $4,654 (+15.3%) — while the Transpacific split again: USWC $5,899/FEU (-3.15%), USEC $8,115 (+0.23%), a ~$2,216 spread. Near-water lines softened (Japan Kansai $322, Kanto $334, SEA Singapore $1,232, Korea $263). CCFI rose 1.7% to 1,917.29. Drewry's WCI (Dec 10) rose 1% to $4,358/FEU: Shanghai-Rotterdam $4,244 (+6%), Shanghai-Genoa $5,793 (+4%), Shanghai-Los Angeles $6,523 (-3%), Shanghai-New York $7,386 flat. Carriers are pushing mid-December FAK increases ahead of the contract-renewal season and pre-CNY rush (Feb 6, 2027): Maersk opens W52 at $4,500 with a January target of $5,500, CMA CGM applies $4,600 FAK plus $800/TEU PSS from Dec 14, OOCL quotes ~$5,000, MSC targets $5,600. Week-50 planned capacity was just 270,000 TEU as carriers blank sailings and absorb delays.</div>
+  <div class="card-excerpt zh">上海航交所12月11日读数延续涨势：SCFI 3,715.63（+109.19，+3.03%），连续第三周上涨并创2026年新高，超过9月18日3,687.83点的峰值。涨幅由欧洲主导——远东至欧洲2,969美元/TEU（+13.2%）、地中海4,394美元/TEU（+10.9%）、波斯湾（迪拜）7,325美元/TEU（+5.2%）、南美（桑托斯）4,654美元（+15.3%）——跨太平洋再度分化：美西5,899美元/FEU（-3.15%）、美东8,115美元（+0.23%），价差约2,216美元。近洋线走软（日本关西322、关东334、东南亚新加坡1,232、韩国263美元）。CCFI涨1.7%至1,917.29。德路里WCI（12月10日）涨1%至4,358美元/FEU：上海-鹿特丹4,244（+6%）、上海-热那亚5,793（+4%）、上海-洛杉矶6,523（-3%）、上海-纽约7,386持平。船司在合约续签季与春节前抢运（2027年2月6日）前推动12月中旬FAK涨价：马士基W52报4,500美元、1月目标5,500美元，达飞12月14日起4,600美元FAK加800美元/TEU PSS，东方海外约5,000美元，MSC目标5,600美元。第50周计划运力仅27万TEU，船司空班并消化延误。</div>
+  <div class="card-meta">
+    <span class="src">SSE / Drewry / Maersk / CMA CGM</span><span>Dec 10–11, 2026</span><span>📊 Global Freight Rates</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) The Europe/Pacific divergence is now the defining feature: CUL's Med/Red Sea/ME corridor quotes can hold 3-week validity with +13.2% Europe and +10.9% Med momentum, but transpacific-linked quotes should stay at 7-day validity with USWC -3.15%; (2) Mid-Dec FAK ($4,500-5,600) versus realized SCFI ($2,969 Europe) is the negotiation range — quote all-in with PSS itemised, not headline FAK; (3) Persian Gulf $7,325/TEU (+5.2%) is directly relevant to CUL's CGX/NSX Gulf product — this is the strongest sub-index for CUL and supports the CGX weekly upgrade (card 13); (4) Near-water lines softening (SEA $1,232, Korea $263) means CUL's MT1/MV1/MI1 feeder product should avoid rate hikes into Q1 — protect volume while the deep-sea trades boom; (5) With W50 capacity at just 270k TEU and blanks+delays absorbing supply, the near-term rate floor is real — but flag Jan-2027 capacity rebound as the main reversal risk.</div>
+    <div class="cul-bar-text zh">（1）欧洲/太平洋分化已成决定性特征：CUL地中海/红海/中东走廊报价可凭欧洲+13.2%、地中海+10.9%动能维持3周有效，但美线相关报价应保持7天有效（美西-3.15%）；（2）12月中FAK（4,500–5,600）与实际SCFI（欧洲2,969）之间是谈判区间——应按全包价并单列PSS报价，而非头条FAK；（3）波斯湾7,325美元/TEU（+5.2%）与CUL的CGX/NSX海湾产品直接相关——这是CUL最强的分项指数，支持CGX升级周班（第13卡）；（4）近洋线走软（东南亚1,232、韩国263）意味着CUL的MT1/MV1/MI1支线产品Q1不宜涨价——深海航线繁荣期应保量；（5）第50周运力仅27万TEU、空班与延误吸收供给，近期运价地板真实——但2027年1月运力反弹是主要反转风险。</div>
+  </div>
+</div>
+
+<!-- 3. 💼 Sales & Commercial - MEDIUM -->
+<div class="article-card" data-dept="sales" onclick="showDetail(this)" data-id="3">
+  <div class="card-top">
+    <span class="dept-tag t-sales">💼 Sales &amp; Commercial</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+  </div>
+  <div class="card-title en">Taiwanese Carriers' Half-Year Surge: Evergreen H1 Net TWD 25.03bn (+36.1%), Yang Ming YTD TWD 25.74bn (+73.8%) — October Revenue EMC +96% / YM +82% / Wan Hai +124%</div>
+  <div class="card-title-zh zh">台系船司半年报强劲：长荣H1净利250.3亿新台币（+36.1%）、阳明累计257.4亿（+73.8%）——10月营收长荣+96%/阳明+82%/万海+124%</div>
+  <div class="card-excerpt en">Issue 50's cover flags the six-month results of Evergreen (EMC) and Yang Ming (YM), and the numbers confirm a rate-driven profit surge across the Taiwanese liners. Public filings show Evergreen's H1 2026 net profit at TWD 25.03bn (+36.1% y/y), while Yang Ming's year-to-date attributable net reached TWD 25.74bn (~USD 8.1bn, +73.8%). October consolidated revenue nearly doubled year-on-year: EMC NT$53.60bn (+96.13%), YM NT$21.04bn (+82.45%), Wan Hai NT$23.44bn (+124.36%). Ten-month cumulative revenue: EMC NT$392.05bn (+22.25%), YM NT$169.77bn (+23.20%), Wan Hai NT$159.60bn (+35.9%). The gains are rate-led, not volume-led — EMC and Wan Hai rose ~8% month-on-month in October while YM slipped 3% post-Golden-Week; average Q3 rates were up sharply (ZIM $2,480/TEU +54.8%, CMA CGM $1,891 +30%, ONE $1,709 +36.5%). Yang Ming cited Alphaliner's 2026 supply-growth estimate of 4.8% against demand growth of 2.5%, warning of Middle East security risk and potential Europe/US port strikes.</div>
+  <div class="card-excerpt zh">第50期封面聚焦长荣（EMC）与阳明（YM）半年报，数据确认台系船司由运价驱动的利润激增。公开财报显示长荣2026上半年净利250.3亿新台币（同比+36.1%），阳明累计归属净利257.4亿新台币（约81亿美元、+73.8%）。10月合并营收同比近翻倍：长荣536亿新台币（+96.13%）、阳明210.4亿（+82.45%）、万海234.4亿（+124.36%）。十个月累计营收：长荣3,920.5亿（+22.25%）、阳明1,697.7亿（+23.20%）、万海1,596亿（+35.9%）。增长由运价而非货量驱动——长荣与万海10月环比升约8%，阳明国庆后环比降3%；Q3平均运价大幅上涨（ZIM 2,480美元/TEU +54.8%、达飞1,891 +30%、ONE 1,709 +36.5%）。阳明引用Alphaliner 2026年运力增长4.8%对需求增长2.5%的估算，警示中东安全风险与欧美港口潜在罢工。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / Company Filings / PortNews</span><span>Dec 15, 2026</span><span>💼 Carrier Results</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Taiwanese carriers are flush with rate-driven cash — expect aggressive 2027 network and terminal investment (Yang Ming's 6× megamax order, Wan Hai's Kaohsiung T5) that will reshape Asia-Europe competition; CUL's slot-purchase costs could rise as these players upsize; (2) EMC and YM are Premier Alliance partners — their profitability strengthens the alliance's staying power, relevant to CUL's FE-Europe slot strategy; (3) The 4.8% supply vs 2.5% demand gap flagged by YM reinforces the Linerlytica orderbook warning (card 7) — 2027 is a capacity-risk year; Sales should lock 2027 contracts with volume commitments while rates are strong; (4) Wan Hai +124% October shows the intra-Asia/Transpacific mix is booming — benchmark CUL's own near-water product yield against this peer group.</div>
+    <div class="cul-bar-text zh">（1）台系船司因运价驱动现金充裕——预计2027年激进的网络与码头投资（阳明6艘megamax、万海高雄T5）将重塑亚洲-欧洲竞争；这些玩家升级船型可能推升CUL舱位采购成本；（2）长荣与阳明是Premier联盟伙伴——其盈利强化联盟粘性，与CUL远东-欧洲舱位策略相关；（3）阳明提出的4.8%供给对2.5%需求差距强化了Linerlytica订单簿警示（第7卡）——2027是运力风险年；销售应在运价高位以货量承诺锁定2027长约；（4）万海10月+124%显示亚洲区域内/跨太平洋组合繁荣——应以该同业组对标CUL近洋产品收益率。</div>
+  </div>
+</div>
+
+<!-- 4. 🚢 Operations & Fleet - HIGH -->
+<div class="article-card" data-dept="ops" onclick="showDetail(this)" data-id="4">
+  <div class="card-top">
+    <span class="dept-tag t-ops">🚢 Operations &amp; Fleet</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">Both Alliances Redraw 2027 East-West Networks for Suez: Gemini Phases In Post-Chinese-New-Year with Hong Kong Direct Call, Premier Full Suez Routing from Apr–May</div>
+  <div class="card-title-zh zh">两大联盟重画2027东西向网络回归苏伊士：Gemini春节后分阶段推进、香港直挂，Premier 4–5月全程苏伊士</div>
+  <div class="card-excerpt en">Issue 50 reports both major alliances restructuring their 2027 East-West networks after a difficult H2 2026. Maersk and Hapag-Lloyd announced a revision of Gemini's East-West network, with the main changes on Asia-Europe and India/Middle East-Europe loops plus intra-regional shuttles, aimed at making the network more resilient after severe weather, port congestion and hinterland bottlenecks. The only specific port change announced so far: Hong Kong will be called directly on the eastbound leg from Europe, linked to new intra-Asia shuttles. The new network continues Gemini's hub-and-spoke model with fewer mainline port calls, phased in gradually after Chinese New Year (Feb 6, 2027). Separately, Premier Alliance (ONE, HMM, Yang Ming) launched a revised 2027 East-West network covering Asia-Europe and Asia-North America, effective April-May 2027, with the highlight being full Suez Canal routing; most other changes are port swaps, with carriers staying vigilant on Red Sea safety. Gemini had only weeks earlier returned its entire Far East-Europe network to Suez in both directions, ending Cape detours. Alphaliner now estimates ~82% of announced Asia-Europe capacity is set to return to Suez (N.Eur 92%, Med 93%, other ~51%), with ~68% actually transiting.</div>
+  <div class="card-excerpt zh">第50期报道两大联盟在艰难的2026下半年后重构2027东西向网络。马士基与赫伯罗特宣布修订Gemini东西向网络，主要变化在亚洲-欧洲及印度/中东-欧洲环线与区域内穿梭航线，旨在恶劣天气、港口拥堵与内陆瓶颈后提升韧性。迄今唯一明确的港口变化：香港将在欧洲东行航段被直挂，连接新的亚洲区域内支线。新网络延续Gemini的轴辐式模式、主线挂港更少，在春节（2027年2月6日）后分阶段实施。另方面，Premier联盟（ONE、现代商船、阳明）推出修订的2027东西向网络，覆盖亚洲-欧洲与亚洲-北美，2027年4–5月生效，亮点是全程苏伊士运河；其他变化多为港口调换，船司对红海安全保持警惕。Gemini数周前才将远东-欧洲全网络双向回归苏伊士、结束好望角绕航。Alphaliner现估计约82%已宣布的亚欧运力将回归苏伊士（北欧92%、地中海93%、其他约51%），实际过境约68%。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50</span><span>Dec 15, 2026</span><span>🔴 Alliances / Suez</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Hong Kong's new direct eastbound call creates a genuine CUL opportunity — as a home-market hub, CUL should examine feedering cargo into Gemini's HK call and position itself as the Malaysia/Philippines/Thailand collector; (2) Both alliances moving to full Suez from Q1-Q2 2027 means ~1-2 weeks of capacity released per loop back into the market — reinforces the softer 2027 rate base and the Linerlytica orderbook warning (card 7); (3) Port swaps and fewer mainline calls favour hub-and-spoke feedering — CUL's Port Kelang/Laem Chabang hub model is structurally aligned; (4) Ops should re-issue customer ETAs as Suez routings shorten voyages and watch for North Europe port bunching as faster Suez arrivals overlap with residual Cape vessels.</div>
+    <div class="cul-bar-text zh">（1）香港新增东行直挂为CUL带来真实机会——作为本土枢纽，CUL应研究为Gemini香港挂靠集货，定位为马来西亚/菲律宾/泰国收货方；（2）两大联盟Q1-Q2全面回归苏伊士意味着每条环线释放1-2周运力回市场——强化2027较软运价基准与Linerlytica订单簿警示（第7卡）；（3）港口调换与主线挂港减少利好轴辐式支线——CUL巴生港/林查班枢纽模式结构性契合；（4）运营应重发客户ETA，因苏伊士路由缩短航程，并监控更快苏伊士船与残余好望角船叠加造成的北欧港口集中到港。</div>
+  </div>
+</div>
+
+<!-- 5. 🚢 Operations & Fleet - MEDIUM -->
+<div class="article-card" data-dept="ops" onclick="showDetail(this)" data-id="5">
+  <div class="card-top">
+    <span class="dept-tag t-ops">🚢 Operations &amp; Fleet</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+  </div>
+  <div class="card-title en">MSC Reshuffles Transatlantic (UK Loses Direct US Link) &amp; Adds Phuoc An; Premier Trims EC3 China Calls; CMA CGM Switches CIMEX3 Fujairah→Khor Fakkan</div>
+  <div class="card-title-zh zh">MSC调整跨大西洋（英国失去美东直挂）并增挂Phuoc An；Premier精简EC3中国挂港；达飞CIMEX3富查伊拉改豪尔费坎</div>
+  <div class="card-excerpt en">Issue 50 details a cluster of service changes. MSC is amending its Transatlantic network: the UK loses its direct US East Coast connection as the 'Mexico Gulf Express' swaps Felixstowe for Le Havre (8,189 teu CONTI MAKULU first revised sailing, Le Havre Dec 16). On 'EMUSA', MSC adds Nemrut Bay but drops Tekirdag, Damietta, Ashdod and Baltimore, takes over Naples/Barcelona from 'Dragon' and adds a double Nador call replacing Gioia Tauro; the round-the-world 'Dragon' now stops at Gioia Tauro and Nador; 'Med Canadian' adds Fos and Derince, dropping Aliaga and westbound Piraeus. MSC also added southern Vietnam's Phuoc An to its FE-USEC 'America' loop (replacing the backhaul Singapore call; ZIM participates as 'Z7S'; first call Jan 16). Premier Alliance confirmed removal of Tianjin and Qingdao from Asia-USEC 'EC3' (15× 10,000-15,000 teu; ZEAL LUMOS first revised rotation Dec 23; Cape eastbound, Panama back). CMA CGM switched its CIMEX3 UAE call from Fujairah to Khor Fakkan and dropped the westbound Colombo call; the loop now serves Qingdao, Ningbo, Shekou, Khor Fakkan, Sohar, Colombo, Singapore.</div>
+  <div class="card-excerpt zh">第50期详述一组航线调整。MSC正修改其跨大西洋网络：英国失去美东直挂——'Mexico Gulf Express'以勒阿弗尔取代费利克斯托（8,189 TEU CONTI MAKULU首艘改道船，12月16日抵勒阿弗尔）。'EMUSA'新增Nemrut Bay，取消Tekirdag、Damietta、Ashdod与巴尔的摩，从'Dragon'接手那不勒斯/巴塞罗那并以双挂Nador取代Gioia Tauro；环球'Dragon'现挂Gioia Tauro与Nador；'Med Canadian'增挂Fos与Derince，取消Aliaga与西行比雷埃夫斯。MSC还在远东-美东'America'环线新增越南南部Phuoc An（取代回程新加坡挂靠；ZIM以'Z7S'参与；1月16日首挂）。Premier联盟确认亚洲-美东'EC3'移除天津与青岛（15艘10,000–15,000 TEU船；ZEAL LUMOS 12月23日首航修订轮转；东行走好望角、回程走巴拿马）。达飞将CIMEX3的阿联酋挂靠由富查伊拉改为豪尔费坎并取消西行科伦坡；环线现挂青岛、宁波、蛇口、豪尔费坎、Sohar、科伦坡、新加坡。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50</span><span>Dec 15, 2026</span><span>🚢 Network / Transatlantic / ME</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) CMA CGM moving CIMEX3 from Fujairah to Khor Fakkan reinforces Khor Fakkan as the working Gulf gateway (also MSC's Clanga/Fujairah Shuttle 2 focus) — supports CUL's CGX Khor Fakkan rotation and its weekly upgrade (card 13); (2) MSC adding Phuoc An and Premier trimming EC3 China calls show carriers chasing Vietnam/Southeast Asia growth and trimming North China — CUL's Vietnam-linked MV1 and southern-China Nansha/Chiwan CGX calls are on the right side of this shift; (3) UK losing direct USEC connection is a niche gap — flag to Sales if any CUL customer needs UK-USEC routing alternatives; (4) Watch the Khor Fakkan concentration: more Gulf calls there raise congestion risk at CUL's own hub gateway — Ops should monitor berth windows into Q1.</div>
+    <div class="cul-bar-text zh">（1）达飞CIMEX3由富查伊拉改豪尔费坎，强化豪尔费坎作为可用海湾门户（也是MSC Clanga/富查伊拉二号线的重点）——支持CUL的CGX豪尔费坎挂靠及周班升级（第13卡）；（2）MSC增挂Phuoc An、Premier精简EC3中国挂港显示船司追逐越南/东南亚增长、削减华北——CUL越南线MV1与华南南沙/赤湾CGX挂靠处于这一转移的正确一侧；（3）英国失去美东直挂是细分缺口——若有CUL客户需要英国-美东路由替代方案应提示销售；（4）关注豪尔费坎集中度：更多海湾挂靠增加CUL自身枢纽门户拥堵风险——运营应监控Q1泊位窗口。</div>
+  </div>
+</div>
+
+<!-- 6. ⛽ Procurement/Bunker - HIGH -->
+<div class="article-card" data-dept="bunker" onclick="showDetail(this)" data-id="6">
+  <div class="card-top">
+    <span class="dept-tag t-bunker">⛽ Procurement/Bunker</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">Brent Slides to $83 as Hormuz Flows Recover to 10.5M bpd — But Two Tankers Hit Mines Dec 14; SG VLSFO $770.50, Istanbul $843 Top, Ningbo-Zhoushan Stale 13 Days</div>
+  <div class="card-title-zh zh">布伦特跌至83美元、霍尔木兹流量回升至1,050万桶/日——但12月14日两油轮触雷；新加坡VLSFO 770.50美元、伊斯坦布尔843美元最高、宁波舟山过期13天</div>
+  <div class="card-excerpt en">Bunker geopolitics stayed two-sided this week. On price: Brent fell to ~$83.15/bbl (OilPriceAPI Dec 16; Brent Feb settled $83.17, -1.9%) as Gulf crude flows recovered to ~10.5M bpd (from 11.8M in November) and OPEC cut its 2026 global demand-growth forecast to 120k bpd from 180k, with the IEA projecting ~2.5M bpd oversupply in 2027. On risk: two tankers hit mines and exploded in the Strait of Hormuz on Dec 14 and Iran's Revolutionary Guards said six more tankers caught fire in the eastern waterway; Iran stated the strait would not fully reopen until its seven conditions are met. UKMTO has logged 156 vessel-damage reports in the Gulf since the conflict began. Ship & Bunker prices (Dec 16): Singapore VLSFO $770.50/mt, Istanbul $843 (top), Hong Kong $773, Houston $688, Rotterdam $630. Singapore HSFO inventories hit an eight-month high, pressuring the high-sulfur market and widening the VLSFO-HSFO spread; compliant low-sulfur supply remains limited near-term. Fujairah shows N/A in the daily report (blockade status), though OilMonster briefly re-quoted ~$811 earlier in December. Ningbo-Zhoushan remains stale at $863 (Nov 18) — source down for the 13th consecutive working day.</div>
+  <div class="card-excerpt zh">本周燃油地缘政治仍两面交织。价格端：布伦特跌至约83.15美元/桶（OilPriceAPI 12月16日；布伦特2月结算83.17美元、-1.9%），因海湾原油流量回升至约1,050万桶/日（11月为1,180万），OPEC将2026全球需求增长预期从18万下调至12万桶/日，IEA预计2027年过剩约250万桶/日。风险端：12月14日两艘油轮在霍尔木兹触雷爆炸，伊朗革命卫队称东部水域另有六艘油轮起火；伊朗表示海峡不会全面重开直至其七项条件得到满足。UKMTO自冲突以来已记录156起海湾船舶受损报告。Ship & Bunker价格（12月16日）：新加坡VLSFO 770.50美元/吨、伊斯坦布尔843美元（最高）、香港773、休斯顿688、鹿特丹630。新加坡高硫燃料油库存升至八个月高位，压制高硫市场并扩大VLSFO-HSFO价差；合规低硫近期供应仍有限。日报中富查伊拉显示N/A（封锁状态），尽管OilMonster 12月初曾短暂恢复约811美元报价。宁波舟山仍为11月18日过期价863美元——数据源连续第13个工作日中断。</div>
+  <div class="card-meta">
+    <span class="src">OilPriceAPI / Ship & Bunker / UKMTO / OPEC</span><span>Dec 14–16, 2026</span><span>⛽ Global Bunker Markets</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Brent $83 with VLSFO at $770.50 is a favourable procurement window — lock forward VLSFO for Q1 while the crude-led dip holds, but note the HSFO inventory build may not fully pass into compliant VLSFO; (2) Two more mine incidents and Iran's seven conditions mean the Gulf risk premium is NOT over — keep Fujairah war-risk and mine-risk layers in any Gulf bunkering decision rather than chasing the earlier $811 quote; (3) The widening VLSFO-HSFO spread favours scrubber-fitted CUL tonnage — route scrubber ships to high-VLSFO-premium legs; (4) Flag the Ningbo-Zhoushan stale $863 print again (13th working day) — it is now materially above the live $630-843 market and must not be used for Chinese stem pricing; (5) Keep EBS/BAF clauses active into Q1 2027 — Aug-Nov fuel levels lock in high surcharges regardless of the recent crude drop.</div>
+    <div class="cul-bar-text zh">（1）布伦特83美元、VLSFO 770.50美元是有利的采购窗口——在原油主导的回落持续时锁定Q1远期VLSFO，但注意高硫库存累积未必完全传导至合规VLSFO；（2）再现两起触雷与伊朗七项条件意味着海湾风险溢价并未结束——任何海湾加油决策都应保留富查伊拉战争险与触雷风险层，而非追逐此前的811美元报价；（3）扩大的VLSFO-HSFO价差利好CUL装脱硫塔船舶——将脱硫塔船调配到VLSFO溢价高的航段；（4）再次标记宁波舟山过期863美元（第13个工作日）——该价现已明显高于630–843美元的现货市场，不得用于中国加油定价；（5）Q1 2027保持EBS/BAF条款——8–11月燃油水平锁定高附加费，与近期原油下跌无关。</div>
+  </div>
+</div>
+
+<!-- 7. 📊 Finance - MEDIUM -->
+<div class="article-card" data-dept="finance" onclick="showDetail(this)" data-id="7">
+  <div class="card-top">
+    <span class="dept-tag t-finance">📊 Finance</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+  </div>
+  <div class="card-title en">Orderbook Hits Historic High: Linerlytica 16.8M TEU = 48.1% of Fleet, 2028 Deliveries 6.13M TEU (2+ Ships/Day) — Sea-Intelligence Sees 2027 Teu-Mile Demand Turning Negative</div>
+  <div class="card-title-zh zh">订单簿创历史新高：Linerlytica 1,680万TEU=船队48.1%，2028交付613万TEU（日均2艘+）——Sea-Intelligence预计2027年箱海里需求转负</div>
+  <div class="card-excerpt en">Issue 50's vessel pages are dominated by an orderbook wave, and external data confirms the scale. Linerlytica puts the containership orderbook at a record 16.8M TEU — 48.1% of the existing fleet — warning that the last time the ratio exceeded 45% was in 2007, before the 2009-2020 downturn. Arrow estimates 2,026 ships / 17.21M TEU on order (50% of the 34.41M TEU fleet); Clarksons puts it at 46.1%. Deliveries are concentrated: 3.46M TEU planned for 2027, a record 6.13M TEU in 2028 (over two ships per day) and 5.26M TEU in 2029 — the latter two years equal a third of today's fleet. Ultra-large ships (17,000+ TEU) have an orderbook equal to 150.3% of that segment. Only 5.1% of the fleet is 25+ years old and 2026 demolition is just 33k TEU, so 'fleet renewal' does not explain the wave. Compounding supply, carriers are accelerating Suez returns — Sea-Intelligence expects ~80% of Asia-Europe capacity back via Suez by late January 2027 and full normalization by Q1-end. Even with 9.3% volume growth, its modelling shows teu-mile demand could shrink for most of 2027. Issue 50 adds OOCL's $4.2bn/27-ship programme, CMES/Antong 9 ships (RMB 5bn) and a wave of Greek 3,000-3,200 teu orders.</div>
+  <div class="card-excerpt zh">第50期船舶版面被订船潮主导，外部数据印证其规模。Linerlytica估计集装箱船订单簿达创纪录的1,680万TEU——现有船队的48.1%——警示上一次该比例超过45%是2007年，随后进入2009–2020下行周期。Arrow估计在手订单2,026艘/1,721万TEU（占3,441万TEU船队的50%）；克拉克森估计46.1%。交付高度集中：2027年计划346万TEU、2028年创纪录613万TEU（日均超两艘）、2029年526万TEU——后两年相当于当前船队三分之一。超大型船（17,000+ TEU）订单簿相当于该板块现有运力的150.3%。仅5.1%船队船龄25年以上、2026拆解仅3.3万TEU，'船队更新'不足以解释这轮订船。供给叠加方面，船司加速回归苏伊士——Sea-Intelligence预计2027年1月底约80%亚欧运力回归、Q1末全面正常。即使货量增长9.3%，其模型显示2027年大部分时间箱海里需求可能收缩。第50期另有东方海外42亿美元/27艘计划、招商局/安通9艘（50亿人民币）及一波希腊3,000–3,200 TEU订船。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / Linerlytica / Sea-Intelligence / Arrow</span><span>Dec 9–15, 2026</span><span>📊 Supply / Outlook</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) The orderbook ratio (48.1%) is the single biggest medium-term rate risk — Finance should stress-test 2028-29 revenue under an overcapacity scenario, not just a soft landing; (2) Teu-mile demand turning negative even with volume growth is critical: shorter Suez voyages cut distance-based demand exactly as new tonnage arrives — the 2027 rate floor is likely lower than spot today; (3) Lock 2027 customer contracts with minimum-volume commitments now while rates are elevated; (4) Mid-size 3,000-6,500 teu orders (CMES, Greek owners) are the tonnage most relevant to CUL's charter market — more supply there supports softer 2027 feeder rates, so avoid long-term charters at current levels; (5) Do not read today's SCFI year-high as structural — it is pre-CNY restocking plus capacity blanks, not a durable supply-demand shift.</div>
+    <div class="cul-bar-text zh">（1）48.1%的订单簿比例是最大中期运价风险——财务应以过剩情景而非仅软着陆对2028–29收入做压力测试；（2）即使货量增长箱海里需求转负至关重要：苏伊士短航程在新运力到位时恰好削减按距离计的需求——2027运价地板可能低于今日现货；（3）在运价高位立即锁定2027客户合约最低货量承诺；（4）3,000–6,500 TEU中型订单（招商局、希腊船东）是与CUL租船市场最相关的吨位——更多供给支撑2027支线租金走软，故不宜按当前水平签长期租约；（5）不要把今日SCFI年内新高误读为结构性——这是春节前补库加空班，而非持续的供需转变。</div>
+  </div>
+</div>
+
+<!-- 8. 📊 Finance - MONITOR -->
+<div class="article-card" data-dept="finance" onclick="showDetail(this)" data-id="8">
+  <div class="card-top">
+    <span class="dept-tag t-finance">📊 Finance</span>
+    <span class="impact-badge i-monitor en">🔵 Monitor</span>
+    <span class="impact-badge i-monitor zh">🔵 持续关注</span>
+  </div>
+  <div class="card-title en">Rate Basis Watch: SCFI 3,715.63 Year-High vs WCI $4,358 — Europe Leads, Pacific Lags; Freightos Asia-Med +50% Since Mid-Nov While USWC -19%</div>
+  <div class="card-title-zh zh">运价基准观察：SCFI 3,715.63年内新高对比WCI 4,358美元——欧洲领涨、太平洋滞后；Freightos亚洲-地中海较11月中+50%而美西-19%</div>
+  <div class="card-excerpt en">Different benchmarks told different stories this week, a basis risk Finance must manage. SCFI (booking-based, Dec 11) hit a 2026 high of 3,715.63 (+3.03%) led by Europe (+13.2%) and Med (+10.9%), while WCI (Dec 10) rose only 1% to $4,358 as its transpacific legs fell (SHA-LA -3%, SHA-NY flat). Freightos readings (reported Dec 10) showed an even wider split: Asia-Mediterranean up more than 50% since mid-November with daily readings above $7,000/FEU (roughly the July peak), Asia-North Europe up over 20% in two weeks but still below the $5,800/FEU peak, while Asia-USWC fell 19% to $6,824/FEU and USEC fell 14% to ~$8,500. Europe line futures closed at 3,484 on Dec 10 (+2.97%), with the EC2703 contract up over 7% as long positions rolled forward on Suez-return and January rate-hike expectations. Drewry expects Asia-Europe rates to keep rising on demand and congestion but transpacific rates to decline on weak demand, with two Asia-Europe and six TP blank sailings announced for next week.</div>
+  <div class="card-excerpt zh">本周不同基准讲述不同故事，财务须管理这一基差风险。SCFI（基于订舱，12月11日）创2026新高3,715.63（+3.03%），由欧洲（+13.2%）与地中海（+10.9%）领涨，而WCI（12月10日）仅涨1%至4,358美元，其跨太平洋分项下跌（上海-洛杉矶-3%、上海-纽约持平）。Freightos读数（12月10日报道）分化更大：亚洲-地中海自11月中涨超50%、日读数超7,000美元/FEU（约等于7月峰值），亚洲-北欧两周涨超20%但仍低于5,800美元/FEU峰值，而亚洲-美西跌19%至6,824美元/FEU、美东跌14%至约8,500美元。欧线期货12月10日收3,484点（+2.97%），EC2703合约涨超7%，多头因苏伊士回归与1月涨价预期移仓远月。德路里预计亚欧运价因需求与拥堵继续上行、跨太平洋因需求疲弱下跌，下周亚欧2个、美线6个空班。</div>
+  <div class="card-meta">
+    <span class="src">SSE / Drewry / Freightos / FreightWaves</span><span>Dec 10–11, 2026</span><span>📊 Rate Benchmarks</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) The SCFI-vs-WCI and Freightos gaps show index choice materially changes contract escalators — specify the exact index and lane in every CUL index-linked clause; (2) With Asia-Med +50% and Asia-USWC -19%, blend CUL's revenue model by lane rather than a global average — Med/ME legs are earning far above Pacific legs; (3) Europe futures +7% on Far-month pricing signals the market expects rates to hold into Q1 — useful for hedging decisions but note Drewry's caution that futures can overshoot; (4) Mark transpacific cargo accruals to the softer benchmarks (WCI/Freightos), not the SCFI headline, to avoid overstating Q4 revenue; (5) Two Europe vs six TP blanks next week confirm where capacity is being managed — rate support is concentrated on CUL's Europe/Med corridors.</div>
+    <div class="cul-bar-text zh">（1）SCFI与WCI及Freightos差距显示指数选择会显著改变合约调价——CUL每个指数联动条款须明确具体指数与航线；（2）亚洲-地中海+50%而亚洲-美西-19%，CUL收入模型应按航线而非全球均值混合——地中海/中东航段盈利远高于太平洋；（3）欧线远月期货+7%显示市场预期运价维持至Q1——可用于对冲决策，但注意德路里警示期货可能超调；（4）美线货物应计应按较软基准（WCI/Freightos）而非SCFI headline计提，避免高估Q4收入；（5）下周亚欧2个、美线6个空班确认运力管理集中方向——运价支撑集中于CUL欧洲/地中海走廊。</div>
+  </div>
+</div>
+
+<!-- 9. 📦 Container Equipment - HIGH -->
+<div class="article-card" data-dept="equipment" onclick="showDetail(this)" data-id="9">
+  <div class="card-top">
+    <span class="dept-tag t-equipment">📦 Container Equipment</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">Equipment Tightens Ahead of Feb 6 Chinese New Year as Carriers Blank 270k TEU of Week-50 Capacity; Suez Returns Cause North Europe Port Bunching</div>
+  <div class="card-title-zh zh">春节（2月6日）前箱源趋紧、船司撤减第50周27万TEU运力；苏伊士回归造成北欧港口集中到港</div>
+  <div class="card-excerpt en">The pre-CNY rush (Chinese New Year falls on Feb 6, 2027) is tightening equipment and capacity. Drewry reports week-50 planned capacity at just 270,000 TEU as carriers blank sailings and absorb schedule delays — two Asia-Europe and six Transpacific blanks are announced for next week. Maersk's Europe advisory warns that winter weather is disrupting northbound Europe schedules, causing vessels to miss berth windows and cascade into subsequent calls; the Baltic, Germany and parts of Southern Europe face operational pressure, with UK/Ireland logistics backlogs not yet cleared. The acceleration of Suez returns means ships routed via Suez now overlap with vessels still arriving via the Cape of Good Hope, concentrating arrivals at European ports and transshipment hubs. Boxes are being repositioned to the Far East for the pre-holiday export surge, tightening equipment availability; Singapore HSFO stocks at an eight-month high also signal softer bunker demand in the region. With the SCFI at a year high and carriers protecting rates into January, the near-term capacity squeeze is supporting freight even as the 2028 delivery wave looms.</div>
+  <div class="card-excerpt zh">春节前抢运（2027年2月6日）正收紧箱源与运力。德路里报告第50周计划运力仅27万TEU——船司空班并消化船期延误，下周亚欧2个、跨太平洋6个空班。马士基欧洲预警称冬季天气扰乱北欧航段班期，船舶错过泊位窗口并波及后续挂靠；波罗的海、德国及南欧部分港口面临运营压力，英国/爱尔兰物流积压尚未消化。苏伊士回归加速使经苏伊士船舶与仍走好望角的船舶到港重叠，在欧洲港口与中转枢纽形成集中到港。空箱正向远东调运以备节前出口激增，设备可用性趋紧；新加坡高硫库存八个月高位也显示区域燃油需求走软。在SCFI年内新高与船司挺价至1月的背景下，近期运力紧张支撑运价，尽管2028交付潮隐现。</div>
+  <div class="card-meta">
+    <span class="src">Drewry / Maersk / Market Trackers</span><span>Dec 11–15, 2026</span><span>📦 Equipment / Capacity</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Pre-position empty containers NOW for the Feb 6 pre-CNY surge — with carriers blanking 270k TEU and repositioning boxes to the Far East, locking equipment at partner terminals before the shortage premium is cheaper; (2) North Europe bunching from Suez/Cape overlap threatens CUL's Europe-linked rotations — Ops should build buffer into UK/North Europe calls and re-issue ETAs; (3) CUL's schedule integrity is a competitive weapon while reliability is patchy — publish on-time data to customers; (4) The equipment squeeze is most acute on the deep-sea export legs — CUL's near-water feeder product (MT1/MV1/MI1) should protect loop integrity to keep boxes circulating; (5) Watch the UK/Ireland backlog — relevant if CUL has any European inland cargo exposure.</div>
+    <div class="cul-bar-text zh">（1）立即为2月6日春节前抢运预置空箱——船司撤减27万TEU并向远东调箱，在短缺溢价前锁定伙伴码头设备更便宜；（2）苏伊士/好望角重叠造成的北欧集中到港威胁CUL欧洲相关轮转——运营应在英国/北欧挂靠预留缓冲并重发ETA；（3）可靠性不稳时CUL班期稳定性是竞争武器——向客户公布准点数据；（4）设备紧张在深海出口航段最突出——CUL近洋支线产品（MT1/MV1/MI1）应保护环线完整性以保持箱体流转；（5）关注英国/爱尔兰积压——若CUL有欧洲内陆货量敞口则相关。</div>
+  </div>
+</div>
+
+<!-- 10. 📦 Container Equipment - MEDIUM -->
+<div class="article-card" data-dept="equipment" onclick="showDetail(this)" data-id="10">
+  <div class="card-top">
+    <span class="dept-tag t-equipment">📦 Container Equipment</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+  </div>
+  <div class="card-title en">OOCL Commits $4.2bn to 27 Ships (240,600 TEU); CMES/Antong 9× Mid-Size (RMB 5bn); Greek Owners DryDel, Bodouroglou, Target Marine Order 3,000+ TEU</div>
+  <div class="card-title-zh zh">东方海外投入42亿美元订/租27艘（240,600 TEU）；招商局/安通9艘中型船（50亿人民币）；希腊船东DryDel、Bodouroglou、Target Marine订3,000+ TEU</div>
+  <div class="card-excerpt en">Issue 50's order pages are extensive. OOCL committed about USD 4.2bn to 27 containerships (240,600 TEU, deliveries 2028-2030): twelve 11,900 teu newbuildings at Hudong-Zhonghua ($140.5M each), eleven 7,800 teu ships long-term chartered from Seaspan (~$2bn, 15-year terms) and four 3,000 teu vessels chartered from COSCO Shipping Development. OOCL also opted to fit scrubbers to 14 methanol-dual-fuel 18,500 teu ships ($2M extra per ship, $220M→$222M) for fuel flexibility. China Merchants Energy Shipping's Antong Holdings will order four 4,300 and five 6,000 teu ships (up to RMB 5bn / USD 749M) as Sinolines/Antong integration proceeds. A wave of Greek 3,000-3,200 teu orders: DryDel (2, Hengli), Bodouroglou/Stem (2, Hengli, 2028), Target Marine (2+2 LOI, Hengli); plus Namsung (2× 7,100 teu DSIC + 2× 3,000+ YZJ unconfirmed), PanOcean (2× 3,000+ Huanghai unconfirmed) and Contships (10× 1,324 teu, options to 30). Deliveries in November included CMA CGM LUXEMBOURG 24,214 teu LNG, MSC ILIANA 10,300 LNG, PIL KOTA BERJAYA 9,040 LNG and CMA CGM XENON 8,742 LNG.</div>
+  <div class="card-excerpt zh">第50期订单版面内容广泛。东方海外承诺约42亿美元用于27艘集装箱船（240,600 TEU，2028–2030交付）：12艘11,900 TEU新船由沪东中华建造（每艘1.405亿美元）、11艘7,800 TEU船从Seaspan长期租用（约20亿美元、15年期）及4艘3,000 TEU船从中远海运发展租用。东方海外还决定为14艘甲醇双燃料18,500 TEU船加装脱硫塔（每艘多200万美元、2.20亿→2.22亿美元）以增加燃料灵活性。招商局能源旗下安通控股将订4艘4,300与5艘6,000 TEU船（最高50亿人民币/7.49亿美元），中外运集运/安通整合推进。一波希腊3,000–3,200 TEU订单：DryDel（2艘、恒力）、Bodouroglou/Stem（2艘、恒力、2028）、Target Marine（2+2意向、恒力）；另有Namsung（2×7,100 TEU大连船舶+2×3,000+扬子江未确认）、PanOcean（2×3,000+黄海未确认）与Contships（10×1,324 TEU、可选至30艘）。11月交付包括CMA CGM LUXEMBOURG 24,214 TEU LNG、MSC ILIANA 10,300 LNG、PIL KOTA BERJAYA 9,040 LNG与CMA CGM XENON 8,742 LNG。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / OOCL / CMES</span><span>Dec 15, 2026</span><span>📦 Orders / Deliveries</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) The 3,000-6,500 teu mid-size orders (CMES 9 ships, Greek owners) are exactly the tonnage CUL charters — more supply from 2028 supports softer feeder rates, so avoid locking long-term charters now; (2) OOCL's scrubber retrofit on methanol ships signals fuel-flexibility is now a design priority — CUL's new charter specs should weigh dual-fuel-plus-scrubber flexibility; (3) The LNG newbuild deliveries (MSC ILIANA, PIL KOTA BERJAYA, CMA CGM XENON) confirm the green-tonnage build-out that will pressure conventional rates post-2028; (4) Track Contships' 10×1,324 teu program — cheap new feeder tonnage could lower CUL's MT1/MV1/MI1 slot-charter costs from 2028.</div>
+    <div class="cul-bar-text zh">（1）3,000–6,500 TEU中型订单（招商局9艘、希腊船东）正是CUL租用吨位——2028年起更多供给支撑支线租金走软，不宜现在锁长期租约；（2）东方海外的甲醇船加装脱硫塔显示燃料灵活性已成设计优先——CUL新租船规格应权衡双燃料加脱硫塔的灵活性；（3）LNG新船交付（MSC ILIANA、PIL KOTA BERJAYA、CMA CGM XENON）确认绿色吨位建设将在2028年后压低传统船运价；（4）关注Contships的10艘1,324 TEU计划——廉价新支线吨位可能从2028年降低CUL的MT1/MV1/MI1舱位租船成本。</div>
+  </div>
+</div>
+
+<!-- 11. ⚖️ Legal & Compliance - MEDIUM -->
+<div class="article-card" data-dept="legal" onclick="showDetail(this)" data-id="11">
+  <div class="card-top">
+    <span class="dept-tag t-legal">⚖️ Legal &amp; Compliance</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+  </div>
+  <div class="card-title en">Hormuz Risk Not Over: Two Tankers Hit Mines Dec 14, Iran Sets Seven Conditions for Reopening, 156 Damage Reports — War-Risk Clauses Stay Live</div>
+  <div class="card-title-zh zh">霍尔木兹风险未结束：12月14日两油轮触雷、伊朗提出重开七项条件、156起受损报告——战争险条款保持有效</div>
+  <div class="card-excerpt en">Despite recovering crude flows (~10.5M bpd vs 11.8M in November), the security situation around the Strait of Hormuz has not normalized. Two tankers hit mines and exploded on Dec 14, and Iran's Revolutionary Guards reported six more tankers catching fire in the eastern waterway; Iran's Supreme National Security Council said the strait would not fully reopen unless the US accepts its seven conditions in writing. UKMTO has logged 156 vessel-damage reports in the Persian Gulf since the conflict began. About 40 tankers (~16M barrels) still transited on a single day earlier in December and Gulf loadings remain above 80% of pre-conflict levels, but the gap between physical flow and perceived risk keeps war-risk premiums and freight quotes elevated. Iran says the waterway will not fully reopen until its demands are met, so insurers keep repricing the lane weekly. OPEC's demand downgrade and the IEA's 2027 oversupply view are weighing on crude, but geopolitics remains a live pricing factor for Gulf and Red Sea bookings.</div>
+  <div class="card-excerpt zh">尽管原油流量回升（约1,050万桶/日对11月1,180万），霍尔木兹海峡周边安全形势尚未正常化。12月14日两艘油轮触雷爆炸，伊朗革命卫队称东部水域另有六艘油轮起火；伊朗最高国家安全委员会表示除非美国书面接受其七项条件，否则海峡不会全面重开。UKMTO自冲突以来已记录156起波斯湾船舶受损报告。12月初仍有约40艘油轮（约1,600万桶）单日过境，海湾装载量维持在战前80%以上，但实物流与感知风险之间的差距使战争险溢价与运价报价保持高位。伊朗称海峡在要求得到满足前不会全面重开，保险公司因此每周重新为该航线定价。OPEC下调需求与IEA 2027过剩观点压制原油，但地缘政治仍是海湾与红海订舱的活跃定价因素。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / UKMTO / Reuters / Iran</span><span>Dec 14–16, 2026</span><span>⚖️ War Risk / Compliance</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Keep CONWARTIME and war-risk surcharge clauses active on all CUL ME/Gulf voyages — mine incidents and Iran's seven conditions confirm the threat is live; (2) Verify war-risk insurance covers rerouting and general average: carriers are switching Suez/Cape routing with little notice, so CUL cargo insurance should explicitly cover general average and unannounced reroutes; (3) Weekly insurer repricing means BAF/war-risk surcharges should have automatic adjustment mechanisms rather than fixed quarterly levels; (4) Gulf loadings above 80% of pre-conflict support Khor Fakkan/Fujairah as working gateways — maintain coverage there while pricing in the residual mine risk (card 6); (5) Update crew/safety protocols for any CUL vessel transiting the eastern strait where the six fires were reported.</div>
+    <div class="cul-bar-text zh">（1）CUL所有中东/海湾航次保持CONWARTIME与战争险附加费条款——触雷事件与伊朗七项条件确认威胁仍在；（2）核实战争险保险覆盖改道与共同海损：船司几乎无预警切换苏伊士/好望角，CUL货物保险应明确覆盖共同海损与未通知改道；（3）保险公司每周重新定价意味着BAF/战争险附加费应有自动调整机制，而非固定季度水平；（4）海湾装载量高于战前80%支持豪尔费坎/富查伊拉作为可用门户——在计入残余触雷风险的同时保持覆盖（第6卡）；（5）对任何过境报告六起火情东部水域的CUL船舶更新船员/安全预案。</div>
+  </div>
+</div>
+
+<!-- 12. ⚖️ Legal & Compliance - MONITOR -->
+<div class="article-card" data-dept="legal" onclick="showDetail(this)" data-id="12">
+  <div class="card-top">
+    <span class="dept-tag t-legal">⚖️ Legal &amp; Compliance</span>
+    <span class="impact-badge i-monitor en">🔵 Monitor</span>
+    <span class="impact-badge i-monitor zh">🔵 持续关注</span>
+  </div>
+  <div class="card-title en">Saudi PIF Launches USD 13.2bn Ports &amp; Logistics Platform (GPLC) — State Guarantees, Golden Shares and National-Cargo Clauses Reshape Carrier-State Relations</div>
+  <div class="card-title-zh zh">沙特PIF设立132亿美元港口物流平台（GPLC）——国家担保、黄金股与国货条款重塑船司-国家关系</div>
+  <div class="card-excerpt en">Issue 50 reports Saudi Arabia's Public Investment Fund launching the Global Ports and Logistics Company (GPLC), designed to integrate the kingdom's seaports, dry ports and logistics services under one operating model, aiming to attract more than USD 13.2bn (SAR 50bn) in private investment over five years and contribute USD 6.7bn to GDP by 2030. GPLC will operate across eight business lines including logistics and shipping, using digital technologies and AI to improve cargo flows, under Saudi Vision 2030 (target: top-10 in the World Bank Logistics Performance Index by 2030). Faisal AlBedah, previously head of SAL Saudi Logistics Services, was appointed group CEO. PIF manages over USD 900bn in assets. This sits alongside another state-linked structure in the same issue: the sweetened Hapag-Lloyd/FIMI ZIM bid, where Germany and Hamburg intend to guarantee a slot-purchase agreement and Israel retains a strengthened Golden Share requiring state approval for 10%+ stakes (card 1). The trend is toward states using guarantees and national-cargo reservation to shape carrier networks.</div>
+  <div class="card-excerpt zh">第50期报道沙特公共投资基金（PIF）设立全球港口物流公司（GPLC），拟将王国海港、陆港与物流服务整合为统一运营模式，目标五年吸引超132亿美元（500亿里亚尔）私人投资、2030年前贡献67亿美元GDP。GPLC将覆盖包括物流与航运在内的八条业务线，运用数字技术与AI改善货流，属沙特'2030愿景'（目标：2030年世界银行物流绩效指数前10）。曾任SAL沙特物流服务主管的Faisal AlBedah被任命为集团CEO。PIF管理资产超9,000亿美元。这与本期另一国有关联结构呼应：赫伯罗特/FIMI对ZIM的加价收购中，德国与汉堡拟为舱位采购协议担保，以色列保留强化的黄金股、10%以上持股须国家批准（第1卡）。趋势是国家通过担保与国货保留来塑造船司网络。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / PIF / Saudi Vision 2030</span><span>Dec 15, 2026</span><span>⚖️ Regulation / State Policy</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">Low direct impact, but two monitoring points: (1) A Saudi state-backed integrated ports/logistics champion could reshape Gulf throughput and terminal access by 2030 — relevant to CUL's CGX/NSX Gulf calls if Jeddah/Dammam handling terms change; (2) The spread of state guarantees and Golden Shares (ZIM, GPLC) is a governance trend Legal should track — it may set precedents for cargo-reservation or flag-carrying requirements on state-linked trades that CUL touches; (3) Saudi Vision 2030 logistics investment signals Middle East gateway capacity growth — a medium-term check on Gulf port congestion at CUL's Khor Fakkan hub.</div>
+    <div class="cul-bar-text zh">直接影响低，但两点值得监控：（1）沙特国有背书的综合港口物流巨头可能在2030年前重塑海湾吞吐与码头准入——若吉达/达曼操作条件变化，与CUL的CGX/NSX海湾挂靠相关；（2）国家担保与黄金股的扩散（ZIM、GPLC）是法务应跟踪的治理趋势——可能在CUL涉及的国家关联贸易中形成货量保留或悬挂国旗要求先例；（3）沙特2030愿景物流投资显示中东门户能力增长——对CUL豪尔费坎枢纽的海湾港口拥堵构成中期缓解。</div>
+  </div>
+</div>
+
+<!-- 13. ⚡ Management - MEDIUM -->
+<div class="article-card" data-dept="management" onclick="showDetail(this)" data-id="13">
+  <div class="card-top">
+    <span class="dept-tag t-management">⚡ Management</span>
+    <span class="impact-badge i-medium en">🟡 Medium Impact</span>
+    <span class="impact-badge i-medium zh">🟡 中影响</span>
+    <span style="background:#E8A020;color:#fff;font-size:10px;padding:2px 8px;border-radius:8px;font-weight:700;">CUL NEW</span>
+  </div>
+  <div class="card-title en">CULines REX Runs Solo as X-Press Exits China–Red Sea JV; ONE RC2 Takes Slots on CULines–Zhonggu Loop; CMA CGM CIMEX3 Moves to Khor Fakkan</div>
+  <div class="card-title-zh zh">X-Press退出中国–红海合营，CULINES独自运营REX；ONE RC2使用CULINES–中谷环线舱位；达飞CIMEX3改挂豪尔费坎</div>
+  <div class="card-excerpt en">Issue 50 contains three directly relevant CULines items. First, X-Press Feeders, TS Lines and RCL have organized a new dedicated China–Red Sea service (marketed CRX/RSE/RCR02, with ONE and Sinokor/Heung-A as slot operators 'RCS'/'SRX'), using eight 4,800-7,100 teu vessels on an eight-week rotation (Shanghai, Ningbo, Nansha, Jeddah, Sokhna, Nansha, Shanghai; maiden sailing X-PRESS ODYSSEY Nov 28). Critically, this new loop REPLACES X-Press Feeders' previous dedicated China–Red Sea offering (also 'CRX') that it had operated jointly with China United Lines (CULines). Alphaliner states CULines, which markets that service as 'REX', CONTINUES TO RUN IT ON ITS OWN following X-Press's withdrawal. Second, ONE's China–Red Sea 'RC2' takes slots on a loop jointly operated by Zhonggu Logistics (Zhonggu) and CULines. Third, CMA CGM switched its CIMEX3 UAE call from Fujairah to Khor Fakkan (card 5). Separately, ESL and Maersk will start a Western India–Red Sea service ('IRC3'/'Blue Nile') in early January, and X-Press launched a Thailand–Ho Chi Minh 'THX' via slots on OOCL/COSCO's 'VTS'.</div>
+  <div class="card-excerpt zh">第50期包含三项与CULines直接相关的信息。其一，X-Press Feeders、TS Lines与RCL组织新的中国–红海专线（分别营销为CRX/RSE/RCR02，ONE与Sinokor/Heung-A以'RCS'/'SRX'参与舱位），使用8艘4,800–7,100 TEU船、8周环线（上海、宁波、南沙、吉达、Sokhna、南沙、上海；首航X-PRESS ODYSSEY 11月28日）。关键是，该新环线取代X-Press此前与中联航运（CULines）合营的中国–红海服务（同样叫'CRX'）。Alphaliner明确表示，CULines将服务营销为'REX'，在X-Press退出后继续独自运营。其二，ONE的中国–红海'RC2'使用中谷物流与CULines合营环线的舱位。其三，达飞将CIMEX3阿联酋挂靠由富查伊拉改为豪尔费坎（第5卡）。另方面，ESL与马士基将于1月初开西印–红海服务（'IRC3'/'Blue Nile'），X-Press通过东方海外/中远'VTS'舱位推出泰国–胡志明'THX'。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50</span><span>Dec 15, 2026</span><span>🚢 CUL Network / Red Sea</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) X-Press exiting the China–Red Sea JV means CUL now owns 100% of REX — a chance to capture full margin and control the rotation; Ops should confirm the tonnage plan and whether the ex-JV slot capacity is fully covered; (2) New competing CRX/RSE/RCR02 (8 ships, weekly) raises competitive intensity on Shanghai/Ningbo/Nansha–Jeddah — CUL REX must differentiate on frequency, Khor Fakkan coverage and service reliability, not just price; (3) ONE's RC2 taking slots on the CULines–Zhonggu loop is incremental revenue and validation of CUL's Zhonggu partnership — Commercial should lock the slot agreement and explore similar co-loading; (4) CMA CGM moving CIMEX3 to Khor Fakkan reinforces the Gulf hub where CUL's CGX calls — coordinate CGX/REX connectivity at Khor Fakkan; (5) ESL+Maersk's new India–Red Sea loop adds Jeddah competition — monitor but CUL's China-origin REX niche remains distinct.</div>
+    <div class="cul-bar-text zh">（1）X-Press退出中国–红海合营意味着CUL现100%拥有REX——获取全部毛利并掌控轮转的机会；运营应确认运力计划及原合营舱位是否完全覆盖；（2）新竞争CRX/RSE/RCR02（8艘、周班）提升上海/宁波/南沙–吉达竞争强度——CUL REX须以频率、豪尔费坎覆盖与服务可靠性而非仅价格差异化；（3）ONE的RC2使用CULines–中谷环线舱位是增量收入，也验证CUL与中谷合作——商务应锁定舱位协议并探索类似共舱；（4）达飞CIMEX3改挂豪尔费坎强化CUL的CGX挂靠海湾枢纽——协调CGX/REX在豪尔费坎的衔接；（5）ESL+马士基新印度–红海环线增加吉达竞争——监控即可，CUL中国起运的REX细分市场仍然独立。</div>
+  </div>
+</div>
+
+<!-- 14. 💻 IT - HIGH -->
+<div class="article-card" data-dept="it" onclick="showDetail(this)" data-id="14" style="border-left-color:#0D47A1;">
+  <div class="card-top">
+    <span class="dept-tag t-it">💻 IT</span>
+    <span class="impact-badge i-high en">🔴 High Impact</span>
+    <span class="impact-badge i-high zh">🔴 高影响</span>
+  </div>
+  <div class="card-title en">Terminal Automation Wave: Shanghai Yangshan Phase 5 Handles First Ships (7 Mteu Design), Bremerhaven NTB EUR 1bn Expansion to 4 Mteu, Hutchison Freeport 4 New STS</div>
+  <div class="card-title-zh zh">码头自动化浪潮：上海洋山五期首艘船靠泊（设计700万TEU）、不来梅NTB 10亿欧元扩建至400万TEU、和记自由港4台新岸桥</div>
+  <div class="card-excerpt en">Issue 50's systems story is a cluster of terminal developments. Shanghai-Yangshan's Phase 5 expansion handled its first vessels about two months after receiving its first ship-to-shore cranes — currently only ~800m of pier with training/testing calls (the 688 teu JI HAI ZHI XING berthed in late October), with reclamation under way to extend to 2,000m. Phase 5 will be the first container terminal on the north side of Xiaoyangshan, with a design capacity of 7.0 Mteu (the first four Yangshan terminals handle 28+ Mteu annually); commercial operations on the first berths are expected in late 2026 or early 2027. In Europe, Eurogate and APM Terminals ratified an agreement to modernise and expand North Sea Terminal Bremerhaven (NTB) — a EUR 1bn investment lifting capacity from 3.0 to 4.0 Mteu via automation and densification (no physical expansion into a national park). NTB is a Gemini hub (Maersk 60-70% of traffic) with 18 STS cranes and on-dock rail; its main loop is the 20,500 teu AE5/NE4. Italy's Augusta port inaugurated a EUR 175M container terminal expansion (+115,800 sq m yard, ~580m berths), and Hutchison's Freeport Container Port (Grand Bahama) received four new ZPMC STS as part of a USD 100M modernization (14 STS and seven remote-operated cranes once commissioned).</div>
+  <div class="card-excerpt zh">第50期系统故事是一组码头发展。上海洋山五期扩建在接收首批岸桥约两个月后迎来首艘船——目前仅约800米岸线、以培训/测试靠泊为主（688 TEU的JI HAI ZHI XING 10月底靠泊），正吹填扩展至2,000米。五期将是小洋山北侧首个集装箱码头，设计产能700万TEU（洋山前四期年吞吐超2,800万TEU）；首批泊位商业运营预计2026年底或2027年初。欧洲方面，Eurogate与APM Terminals批准现代化扩建北海码头不来梅（NTB）——10亿欧元投资通过自动化与加密将产能从300万提升至400万TEU（因国家公园无法实体扩建）。NTB是Gemini枢纽（马士基占60–70%运量），有18台岸桥与码头铁路；主环线为20,500 TEU的AE5/NE4。意大利奥古斯塔港启用1.75亿欧元集装箱码头扩建（新增11.58万平方米堆场、约580米泊位）；和记自由港集装箱码头（大巴哈马）接收4台新振华岸桥，属1亿美元现代化计划（投用后14台岸桥、7台远控）。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50 / SIPG / Eurogate / ZPMC</span><span>Dec 15, 2026</span><span>💻 Terminal Automation</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">(1) Yang Shan Phase 5 (7 Mteu, north Xiaoyangshan) adds major capacity at CUL's home port — IT should plan EDI/API integration for the new terminal's automated gate systems before its late-2026/early-2027 commercial start; (2) Bremerhaven NTB's EUR 1bn automation-driven densification is the model European hubs are adopting — relevant if CUL buys North Europe slots (Gemini hub, Maersk 60-70%); expect productivity gains but also transition disruption during works; (3) Hutchison Freeport's move to seven remote-operated cranes and Augusta's expansion show global automation acceleration — benchmark CUL's terminal partners against these standards; (4) Track Yangshan Phase 5 berth windows as a potential efficiency gain for CUL's Shanghai-origin cargo once commercial operations begin.</div>
+    <div class="cul-bar-text zh">（1）洋山五期（700万TEU、小洋山北侧）在CUL本土港口新增重大能力——IT应在其2026年底/2027初商业运营前规划新码头自动化闸口的EDI/API对接；（2）不来梅NTB的10亿欧元自动化加密是欧洲枢纽采用的模式——若CUL采购北欧舱位则相关（Gemini枢纽、马士基60–70%）；预期效率提升但施工期有过渡扰动；（3）和记自由港迈向7台远控岸桥与奥古斯塔扩建显示全球自动化加速——以这些标准对标CUL码头伙伴；（4）追踪洋山五期泊位窗口，商业运营后可能成为CUL上海起运货物的效率增益。</div>
+  </div>
+</div>
+
+<!-- 15. 💼 Sales & Commercial - LOW -->
+<div class="article-card" data-dept="sales" onclick="showDetail(this)" data-id="15">
+  <div class="card-top">
+    <span class="dept-tag t-sales">💼 Sales &amp; Commercial</span>
+    <span class="impact-badge i-low en">🟢 Low Impact</span>
+    <span class="impact-badge i-low zh">🟢 低影响</span>
+  </div>
+  <div class="card-title en">Feeder Churn: ESL &amp; Maersk Start Western India–Red Sea IRC3/Blue Nile, X-Press THX via OOCL/COSCO, ONE Suspends JSM/JID/JTI, CNC Drops Sihanoukville</div>
+  <div class="card-title-zh zh">支线轮动：ESL与马士基开西印–红海IRC3/Blue Nile，X-Press经东方海外/中远开THX，ONE停JSM/JID/JTI，CNC撤西哈努克</div>
+  <div class="card-excerpt en">Issue 50's regional pages are full of feeder reshuffles. Emirates Shipping Line and Maersk will start a Western India–Red Sea service in early January (ESL 'IRC3', Maersk revives 'Blue Nile'), three 3,400-4,500 teu ships on a three-week rotation (Nhava Sheva, Mundra, Jeddah; GSL MELINA Jan 6) — complementing ESL's IRC and IRC2/IRX (with Wan Hai). X-Press Feeders launched a Thailand–Ho Chi Minh 'THX' via slots on OOCL/COSCO's two-week 'VTS' (Singapore, Bangkok, Sri Racha, Cat Lai). ONE will suspend three more Japan-SEA loops (JSM, JID, JTI) replaced by JSS, JIM and JTV, dropping direct Yokkaichi/Hong Kong/Keelung links. CNC will modify its Japan-China-SEA 'JTX' from January, removing Shantou and Sihanoukville, adding Subic Bay (four 1,600-1,700 teu ships). KMTC ends slot participation on SITC's VTX3 after Dec 31. Elsewhere: Turkon adds Famagusta to Turkey-Levant TEL, EMES reinstates Greece-Algeria GAS weekly, ONE starts intra-Italy LTX, Linea Messina serves Mozambique's Afungi LNG port.</div>
+  <div class="card-excerpt zh">第50期区域版面满是支线重组。Emirates Shipping Line与马士基将于1月初开西印–红海服务（ESL'IRC3'、马士基恢复'Blue Nile'），3艘3,400–4,500 TEU船、3周环线（那瓦谢瓦、蒙德拉、吉达；GSL MELINA 1月6日）——补充ESL的IRC及IRC2/IRX（与万海合营）。X-Press Feeders通过东方海外/中远的两周'VTS'推出泰国–胡志明'THX'（新加坡、曼谷、是拉差、Cat Lai）。ONE将再停3条日本–东南亚环线（JSM、JID、JTI），由JSS、JIM、JTV取代，取消四日市/香港/基隆直连。CNC 1月起修改日本–中国–东南亚'JTX'，取消汕头与西哈努克、增挂苏比克湾（4艘1,600–1,700 TEU船）。KMTC 12月31日后退出SITC的VTX3舱位。其他：Turkon在土耳其–黎凡特TEL增挂Famagusta，EMES恢复希腊–阿尔及利亚GAS周班，ONE开意大利内LTX，Linea Messina服务莫桑比克Afungi LNG港。</div>
+  <div class="card-meta">
+    <span class="src">Alphaliner Issue 50</span><span>Dec 15, 2026</span><span>🌐 Regional Services</span>
+  </div>
+  <div class="cul-bar">
+    <div class="cul-bar-label">CUL Impact Assessment</div>
+    <div class="cul-bar-text en">Low direct impact, useful signals: (1) ESL/Maersk IRC3 on Nhava Sheva-Mundra-Jeddah and X-Press THX show the slot/co-loading feedering model is expanding — the same asset-light playbook CUL uses for MT1/MV1/MI1; benchmark slot costs; (2) ONE dropping Hong Kong/Keelung direct links and CNC dropping Sihanoukville leaves gaps in Japan-SEA/Cambodia connectivity — a potential niche for CUL's intra-Asia network to capture; (3) Subic Bay's addition (CNC JTX) signals Philippines growth — relevant if CUL considers a Philippines feeder extension; (4) More Jeddah feeders (IRC3) raise competition on CUL's REX Red Sea product but also deepen the Jeddah hub ecosystem CUL relies on.</div>
+    <div class="cul-bar-text zh">直接影响低，信号有用：（1）ESL/马士基IRC3（那瓦谢瓦-蒙德拉-吉达）与X-Press THX显示舱位/共舱支线模式扩张——与CUL的MT1/MV1/MI1轻资产打法相同；应对标舱位成本；（2）ONE取消香港/基隆直连、CNC撤西哈努克在日本–东南亚/柬埔寨留下缺口——CUL亚洲区域内网络有潜在细分机会承接；（3）CNC JTX增挂苏比克湾显示菲律宾增长——若CUL考虑菲律宾支线延伸则相关；（4）更多吉达支线（IRC3）加剧CUL的REX红海产品竞争，但也深化CUL依赖的吉达枢纽生态。</div>
+  </div>
+</div>
+    </div><!-- /feed-grid -->
+  </div><!-- /feed -->
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <span class="en">📋 Article Detail</span><span class="zh">📋 情报详情</span>
+    </div>
+    <div class="sidebar-content" id="sidebarContent">
+      <div class="sidebar-placeholder">
+        <div style="font-size:48px;margin-bottom:16px;">📋</div>
+        <div class="en"><strong>Click any article card</strong><br>to view full details and<br>CUL Impact Assessment</div>
+        <div class="zh"><strong>点击任意情报卡片</strong><br>查看完整详情及<br>CUL影响评估</div>
+      </div>
+    </div>
+  </div>
+</div><!-- /main -->
+
+<!-- MARKET DATA SECTION -->
+<div class="market-section">
+  <div style="padding:16px 32px 0;font-size:13px;font-weight:700;color:var(--primary);">
+    📊 <span class="en">Market Data Dashboard</span><span class="zh">市场数据面板</span>
+    <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px;" class="en">Real-time benchmarks | December 17, 2026 | Alphaliner WK50 (fresh paid data)</span>
+    <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px;" class="zh">实时基准数据 | 2026年12月17日 | Alphaliner WK50（新鲜付费数据）</span>
+  </div>
+  <div class="market-tabs">
+    <div class="market-tab active" onclick="showTab('commercial',this)">
+      <span class="en">💼 Commercial / Freight</span><span class="zh">💼 商务/运价</span>
+    </div>
+    <div class="market-tab" onclick="showTab('opsbunker',this)">
+      <span class="en">⛽ Ops / Bunker</span><span class="zh">⛽ 运营/燃油</span>
+    </div>
+    <div class="market-tab" onclick="showTab('equipment',this)">
+      <span class="en">📦 Equipment / Charter</span><span class="zh">📦 设备/租金</span>
+    </div>
+  </div>
+
+                            <div class="market-panel active" id="tab-commercial">
+    <div class="mcard">
+      <h4>SCFI Key Routes (Dec 11)</h4>
+      <div class="mrow"><span>FE → Europe</span><span class="mval up">$2,969 ▲13.2%</span></div>
+      <div class="mrow"><span>FE → Mediterranean</span><span class="mval up">$4,394 ▲10.9%</span></div>
+      <div class="mrow"><span>FE → Persian Gulf</span><span class="mval up">$7,325 ▲5.2%</span></div>
+      <div class="mrow"><span>FE → US West Coast</span><span class="mval dn">$5,899 ▼3.15%</span></div>
+      <div class="mrow"><span>FE → US East Coast</span><span class="mval up">$8,115 ▲0.23%</span></div>
+      <div class="mrow"><span class="en">Composite SCFI Index</span><span class="zh">SCFI综合指数</span><span class="mval up">3,715.63 ▲109.19 (2026 high)</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Drewry WCI Benchmarks (Dec 10)</h4><h4 class="zh">德路里WCI基准（12月10日）</h4>
+      <div class="mrow"><span class="en">World Container Index</span><span class="zh">世界集装箱运价指数</span><span class="mval up">$4,358 ▲1%</span></div>
+      <div class="mrow"><span class="en">Shanghai → Rotterdam</span><span class="zh">上海→鹿特丹</span><span class="mval up">$4,244 ▲6%</span></div>
+      <div class="mrow"><span class="en">Shanghai → Genoa</span><span class="zh">上海→热那亚</span><span class="mval up">$5,793 ▲4%</span></div>
+      <div class="mrow"><span class="en">Shanghai → Los Angeles</span><span class="zh">上海→洛杉矶</span><span class="mval dn">$6,523 ▼3%</span></div>
+      <div class="mrow"><span class="en">Shanghai → New York</span><span class="zh">上海→纽约</span><span class="mval neu">$7,386 · flat</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Capacity &amp; Pricing Signals</h4><h4 class="zh">运力与定价信号</h4>
+      <div class="mrow"><span class="en">Week-50 capacity</span><span class="zh">第50周计划运力</span><span class="mval dn">270,000 TEU (blanks+delays)</span></div>
+      <div class="mrow"><span class="en">Mid-Dec FAK</span><span class="zh">12月中FAK</span><span class="mval up">Maersk $4,500 · MSC $5,600</span></div>
+      <div class="mrow"><span class="en">CMA CGM PSS</span><span class="zh">达飞旺季附加费</span><span class="mval up">$800/TEU from Dec 14</span></div>
+      <div class="mrow"><span class="en">Europe futures Dec 10</span><span class="zh">欧线期货12月10日</span><span class="mval up">3,484 ▲2.97% (EC2703 +7%)</span></div>
+      <div class="mrow"><span class="en">Blanks next week</span><span class="zh">下周空班</span><span class="mval neu">2 Asia-Eur / 6 TP</span></div>
+    </div>
+  </div>
+
+  <div class="market-panel" id="tab-opsbunker">
+    <div class="mcard">
+      <h4>VLSFO Prices ($/mt, Dec 16)</h4>
+      <div class="mrow"><span>Singapore</span><span class="mval neu">$770.50</span></div>
+      <div class="mrow"><span>Istanbul</span><span class="mval up">$843.00 · world top</span></div>
+      <div class="mrow"><span>Hong Kong</span><span class="mval neu">$773.00</span></div>
+      <div class="mrow"><span>Houston</span><span class="mval neu">$688.00</span></div>
+      <div class="mrow"><span>Rotterdam</span><span class="mval neu">$630.00</span></div>
+      <div class="mrow"><span>Ningbo-Zhoushan</span><span class="mval up">$863.00 STALE (Nov 18 · 13d)</span></div>
+      <div class="mrow"><span>Fujairah</span><span class="mval neu">N/A · blockade (OilMonster ~$811 earlier Dec)</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Crude &amp; Risk</h4><h4 class="zh">原油与风险</h4>
+      <div class="mrow"><span>Brent crude</span><span class="mval dn">$83.15 (OilPriceAPI)</span></div>
+      <div class="mrow"><span class="en">Hormuz crude flow</span><span class="zh">霍尔木兹原油流量</span><span class="mval neu">10.5M bpd (from 11.8M)</span></div>
+      <div class="mrow"><span class="en">Mine incidents</span><span class="zh">触雷事件</span><span class="mval up">2 tankers Dec 14 · 156 total</span></div>
+      <div class="mrow"><span class="en">OPEC demand growth</span><span class="zh">OPEC需求增长</span><span class="mval dn">120k bpd (cut from 180k)</span></div>
+      <div class="mrow"><span class="en">IEA 2027 outlook</span><span class="zh">IEA 2027展望</span><span class="mval dn">~2.5M bpd oversupply</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Fleet &amp; Routing</h4><h4 class="zh">船队与路由</h4>
+      <div class="mrow"><span class="en">Suez announced return</span><span class="zh">苏伊士宣布回归占比</span><span class="mval neu">82% (N.Eur 92% / Med 93%)</span></div>
+      <div class="mrow"><span class="en">Suez actual transits</span><span class="zh">苏伊士实际过境</span><span class="mval neu">~68% · 68 ships last week</span></div>
+      <div class="mrow"><span class="en">Asia-Eur full return</span><span class="zh">亚欧全面回归</span><span class="mval neu">~80% by late Jan 2027</span></div>
+      <div class="mrow"><span class="en">Cape roundings</span><span class="zh">好望角绕行</span><span class="mval dn">110 ▼20%</span></div>
+      <div class="mrow"><span class="en">CUL REX</span><span class="zh">CUL REX</span><span class="mval neu">runs solo after X-Press exit</span></div>
+    </div>
+  </div>
+
+  <div class="market-panel" id="tab-equipment">
+    <div class="mcard">
+      <h4 class="en">Orderbook (Record)</h4><h4 class="zh">订单簿（创纪录）</h4>
+      <div class="mrow"><span class="en">Linerlytica orderbook</span><span class="zh">Linerlytica订单簿</span><span class="mval up">16.8M TEU · 48.1% of fleet</span></div>
+      <div class="mrow"><span class="en">Arrow estimate</span><span class="zh">Arrow估计</span><span class="mval up">17.21M TEU · 50%</span></div>
+      <div class="mrow"><span class="en">2028 deliveries</span><span class="zh">2028交付</span><span class="mval up">6.13M TEU (2+/day)</span></div>
+      <div class="mrow"><span class="en">ULCV orderbook (17k+)</span><span class="zh">超大型船订单簿</span><span class="mval up">150.3% of segment</span></div>
+      <div class="mrow"><span class="en">2027 teu-mile demand</span><span class="zh">2027箱海里需求</span><span class="mval dn">may turn negative</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Newbuilding Programs (Issue 50)</h4><h4 class="zh">新造计划（第50期）</h4>
+      <div class="mrow"><span class="en">OOCL 27 ships</span><span class="zh">东方海外27艘</span><span class="mval neu">$4.2bn · 240,600 teu</span></div>
+      <div class="mrow"><span class="en">OOCL 12× 11,900 teu</span><span class="zh">东方海外12艘11,900</span><span class="mval neu">Hudong · $140.5M each</span></div>
+      <div class="mrow"><span class="en">OOCL 11× 7,800 (Seaspan)</span><span class="zh">东方海外11艘租Seaspan</span><span class="mval neu">~$2bn · 15-yr</span></div>
+      <div class="mrow"><span class="en">CMES / Antong</span><span class="zh">招商局/安通</span><span class="mval neu">9 ships · RMB 5bn</span></div>
+      <div class="mrow"><span class="en">Greek 3,000+ orders</span><span class="zh">希腊3,000+订单</span><span class="mval neu">DryDel / Bodouroglou / Target</span></div>
+    </div>
+    <div class="mcard">
+      <h4 class="en">Terminals &amp; Deliveries</h4><h4 class="zh">码头与交付</h4>
+      <div class="mrow"><span class="en">Yangshan Phase 5</span><span class="zh">洋山五期</span><span class="mval neu">first ships · 7.0 Mteu design</span></div>
+      <div class="mrow"><span class="en">Bremerhaven NTB</span><span class="zh">不来梅NTB</span><span class="mval neu">EUR 1bn · 3→4 Mteu</span></div>
+      <div class="mrow"><span class="en">CMA CGM LUXEMBOURG</span><span class="zh">CMA CGM LUXEMBOURG</span><span class="mval neu">24,214 teu LNG delivered</span></div>
+      <div class="mrow"><span class="en">PIL KOTA BERJAYA</span><span class="zh">PIL KOTA BERJAYA</span><span class="mval neu">9,040 teu LNG · ahead of schedule</span></div>
+      <div class="mrow"><span class="en">Hutchison Freeport STS</span><span class="zh">和记自由港岸桥</span><span class="mval neu">4 new ZPMC · $100M program</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div>
+    <strong>CUL Alphaliner Intelligence Digest</strong> &nbsp;·&nbsp;
+    <span class="en">Generated: December 17, 2026 08:30 CST &nbsp;·&nbsp; Auto-generated by CUL Intelligence System</span>
+    <span class="zh">生成时间：2026年12月17日 08:30 北京时间 &nbsp;·&nbsp; CUL情报系统自动生成</span>
+  </div>
+  <div>
+    <span class="en">Data: Alphaliner WK50 · Drewry · SSE · Ship&amp;Bunker · OilPriceAPI · Linerlytica &nbsp;|&nbsp; Internal Use Only</span>
+    <span class="zh">数据：Alphaliner WK50 · 德路里 · 上海航交所 · Ship&amp;Bunker · OilPriceAPI · Linerlytica &nbsp;|&nbsp; 仅供内部使用</span>
+  </div>
+</div>
+
+<script>
+// Language switch
+function setLang(lang, btn) {
+  document.body.setAttribute('data-lang', lang);
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+// Department filter
+function filterDept(dept, btn) {
+  document.querySelectorAll('.dept-btn').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.querySelectorAll('.article-card').forEach(card => {
+    if(dept === 'all' || card.getAttribute('data-dept') === dept) {
+      card.classList.remove('hidden');
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+}
+
+// Search
+function searchCards(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.article-card').forEach(card => {
+    const text = card.innerText.toLowerCase();
+    if(!q || text.includes(q)) {
+      card.classList.remove('hidden');
+    } else {
+      card.classList.add('hidden');
+    }
+  });
+}
+
+// Sidebar detail
+const detailData = {
+  1: {
+    dept: 'management', deptLabel: '⚡ Management', tagClass: 't-management',
+    impact: 'high', impactLabel: '🔴 HIGH IMPACT',
+    titleEn: 'Alphaliner Title Story: Hapag-Lloyd &amp; FIMI Submit Sweetened ZIM Bid — New ZIM Gets 25 Ships / 2.0 Mteu, Golden Share, Q1 2027 Close',
+    titleZh: 'Alphaliner头条：赫伯罗特与FIMI加价收购ZIM——新ZIM获25艘船/200万TEU、黄金股、Q1 2027完成',
+    sourceDate: 'Alphaliner Issue 50 | Dec 15, 2026',
+    bodyEn: 'The lead corporate story in issue 50 is Hapag-Lloyd and FIMI\'s significantly improved offer for ZIM, the world\'s 10th-largest container line, after Israel halted review of the earlier proposal in October. A spun-off New ZIM would receive 25 vessels, up from 16, lifting annual capacity from 1.1 Mteu to 2.0 Mteu — 1.5 times ZIM\'s current Israel inbound/outbound capacity — making it the world\'s 15th-largest carrier. Services double from three to six, adding Far East, Northern Europe and Adriatic loops to the proposed Med-USEC, Intra-Mediterranean and Black Sea services. Germany and Hamburg intend to guarantee a slot agreement under which Hapag reserves part of New ZIM\'s capacity. Equity rises from USD 700M to about USD 1bn with no financial debt and dividend limits; New ZIM gets a 60,000-box fleet (10,000 owned) and sole shipping/operational authority, with a strengthened Golden Share requiring state approval for any 10%+ stake. Israel\'s new government under PM Gadi Eisenkot was sworn in on Dec 10; Hapag CEO Rolf Habben Jansen expects the deal to close in H2 Q1 2027.',
+    bodyZh: '第50期头条企业报道是赫伯罗特与FIMI对全球第10大集装箱船司ZIM的\'显著改善\'报价——此前以色列10月暂停审议旧方案。分拆出的新ZIM将获25艘船（原16艘），年运力从110万TEU升至200万TEU——为ZIM当前进出以色列运力的1.5倍，成为全球第15大船司。航线从3条翻倍至6条，在原拟地中海-美东、地中海内与黑海航线外新增远东、北欧与亚得里亚海。德国与汉堡市拟为舱位协议担保，赫伯罗特预留并采购新ZIM部分运力。股权从7亿美元增至约10亿美元、无金融负债并设股息上限；新ZIM获6万箱船队（自有1万箱）与完全航运运营自主权，强化黄金股要求10%以上持股须国家批准。以色列新总理Gadi Eisenkot政府12月10日宣誓；赫伯罗特CEO预期2027年Q1下半段完成交割。',
+    impactItems: [
+      {icon:'🚢', en:'Hapag+FIMI sweeten ZIM bid: New ZIM 25 ships / 2.0 Mteu / world #15; 6 services incl. Far East &amp; N.Europe', zh:'赫伯罗特+FIMI加价收购ZIM：新ZIM 25艘/200万TEU/全球第15；6条航线含远东与北欧'},
+      {icon:'🏛️', en:'Germany/Hamburg state guarantee for Hapag slot agreement; equity $700M→$1bn, no debt, dividend caps', zh:'德国/汉堡为赫伯罗特舱位协议提供国家担保；股权7亿→10亿美元、无负债、股息上限'},
+      {icon:'🔑', en:'Strengthened Golden Share: state approval for any 10%+ stake; new Israel government sworn in Dec 10', zh:'强化黄金股：10%以上持股须国家批准；以色列新政府12月10日宣誓'},
+      {icon:'🎯', en:'CUL: model Hapag-controlled New ZIM impact on Med-USEC/Black Sea capacity from 2027; Q1-2027 timing risk', zh:'CUL：建模赫伯罗特控制的新ZIM从2027年对地中海-美东/黑海运力的影响；Q1-2027时点风险'},
+    ]
+  },
+  2: {
+    dept: 'sales', deptLabel: '💼 Sales &amp; Commercial', tagClass: 't-sales',
+    impact: 'high', impactLabel: '🔴 HIGH IMPACT',
+    titleEn: 'SCFI Climbs 3.03% to 3,715.63 — Third Straight Gain &amp; 2026 High; Europe +13.2% / Med +10.9% Lead, USWC -3.15%; WCI $4,358 (+1%); Mid-Dec FAK Wall to $4,500–5,600',
+    titleZh: 'SCFI涨3.03%至3,715.63——三连涨创2026年新高；欧洲+13.2%/地中海+10.9%领涨，美西-3.15%；WCI 4,358美元（+1%）；12月中FAK墙至4,500–5,600美元',
+    sourceDate: 'SSE / Drewry / Maersk / CMA CGM | Dec 10–11, 2026',
+    bodyEn: 'The Shanghai Shipping Exchange\'s Dec 11 reading extended the rally to a third straight week and a 2026 high: SCFI 3,715.63 (+109.19, +3.03%), surpassing the Sep 18 peak of 3,687.83. Europe led — Far East to Europe $2,969/TEU (+13.2%), Mediterranean $4,394 (+10.9%), Persian Gulf $7,325 (+5.2%), South America $4,654 (+15.3%) — while Transpacific split: USWC $5,899/FEU (-3.15%), USEC $8,115 (+0.23%). CCFI rose 1.7% to 1,917.29. Drewry\'s WCI (Dec 10) rose 1% to $4,358/FEU: Shanghai-Rotterdam $4,244 (+6%), Shanghai-Genoa $5,793 (+4%), Shanghai-Los Angeles $6,523 (-3%), Shanghai-New York $7,386 flat. Freightos showed a wider gap — Asia-Med +50% since mid-Nov above $7,000/FEU, Asia-USWC -19%. Carriers pushed mid-Dec FAK increases: Maersk W52 $4,500 with a $5,500 January target, CMA CGM $4,600 plus $800/TEU PSS from Dec 14, OOCL ~$5,000, MSC $5,600. Week-50 planned capacity was just 270,000 TEU as blanks and delays absorbed supply. Europe futures closed at 3,484 (+2.97%), with EC2703 up over 7%.',
+    bodyZh: '上海航交所12月11日读数将涨势延续至第三周并创2026新高：SCFI 3,715.63（+109.19，+3.03%），超过9月18日3,687.83点峰值。欧洲领涨——远东至欧洲2,969美元/TEU（+13.2%）、地中海4,394（+10.9%）、波斯湾7,325（+5.2%）、南美4,654（+15.3%）——跨太平洋分化：美西5,899美元/FEU（-3.15%）、美东8,115（+0.23%）。CCFI涨1.7%至1,917.29。德路里WCI（12月10日）涨1%至4,358美元/FEU：上海-鹿特丹4,244（+6%）、上海-热那亚5,793（+4%）、上海-洛杉矶6,523（-3%）、上海-纽约7,386持平。Freightos分化更大——亚洲-地中海自11月中+50%、超7,000美元/FEU，亚洲-美西-19%。船司推动12月中FAK涨价：马士基W52 4,500美元、1月目标5,500美元，达飞4,600加12月14日起800美元/TEU PSS，东方海外约5,000，MSC 5,600。第50周计划运力仅27万TEU，空班与延误吸收供给。欧线期货收3,484点（+2.97%），EC2703涨超7%。',
+    impactItems: [
+      {icon:'📈', en:'SCFI 3,715.63 (+3.03%, 3rd gain, 2026 high): Europe +13.2% / Med +10.9% / PG +5.2%, USWC -3.15%', zh:'SCFI 3,715.63（+3.03%，三连涨年内高）：欧洲+13.2%/地中海+10.9%/波斯湾+5.2%，美西-3.15%'},
+      {icon:'📊', en:'WCI $4,358 (+1%): SHA-RTM $4,244 +6%, SHA-Genoa $5,793 +4%, SHA-LA $6,523 -3%, SHA-NY $7,386 flat', zh:'WCI 4,358美元（+1%）：上海-鹿特丹4,244 +6%、上海-热那亚5,793 +4%、上海-洛杉矶6,523 -3%、上海-纽约7,386持平'},
+      {icon:'🧱', en:'Mid-Dec FAK: Maersk W52 $4,500 / Jan $5,500, CMA $4,600+$800/TEU PSS, OOCL ~$5,000, MSC $5,600', zh:'12月中FAK：马士基W52 4,500/1月5,500、达飞4,600+800美元/TEU PSS、东方海外约5,000、MSC 5,600'},
+      {icon:'⚠️', en:'W50 capacity just 270k TEU; blanks 2 Asia-Eur / 6 TP; Europe futures 3,484 (+2.97%)', zh:'第50周运力仅27万TEU；空班亚欧2/美线6；欧线期货3,484（+2.97%）'},
+    ]
+  },
+  14: {
+    dept: 'it', deptLabel: '💻 IT', tagClass: 't-it',
+    impact: 'high', impactLabel: '🔴 HIGH IMPACT',
+    titleEn: 'Terminal Automation Wave: Shanghai Yangshan Phase 5 Handles First Ships (7 Mteu Design), Bremerhaven NTB EUR 1bn Expansion to 4 Mteu, Hutchison Freeport 4 New STS',
+    titleZh: '码头自动化浪潮：上海洋山五期首艘船靠泊（设计700万TEU）、不来梅NTB 10亿欧元扩建至400万TEU、和记自由港4台新岸桥',
+    sourceDate: 'Alphaliner Issue 50 / SIPG / Eurogate / ZPMC | Dec 15, 2026',
+    bodyEn: 'The systems story in issue 50 is a cluster of terminal developments. Shanghai-Yangshan\'s Phase 5 handled its first vessels about two months after receiving its first ship-to-shore cranes — currently only around 800m of pier used for training/testing calls (the 688 teu JI HAI ZHI XING berthed in late October), with reclamation extending it to 2,000m. Phase 5 will be the first container terminal on the north side of Xiaoyangshan, with a design capacity of 7.0 Mteu (the first four Yangshan terminals handle over 28 Mteu annually); commercial operations on the first berths are expected in late 2026 or early 2027. In Europe, Eurogate and APM Terminals ratified a EUR 1bn plan to modernise and expand North Sea Terminal Bremerhaven (NTB) from 3.0 to 4.0 Mteu via automation and densification, since it cannot expand physically into a neighbouring national park. NTB is a Gemini hub (Maersk 60-70% of traffic) with 18 STS cranes, on-dock rail and the 20,500 teu AE5/NE4 as its main loop. Italy\'s Augusta port inaugurated a EUR 175M container terminal expansion (plus 115,800 sq m of yard and ~580m of berths), and Hutchison\'s Freeport Container Port on Grand Bahama received four new ZPMC STS cranes as part of a USD 100M modernisation that will leave 14 STS and seven remote-operated cranes.',
+    bodyZh: '第50期系统故事是一组码头发展。上海洋山五期在接收首批岸桥约两个月后迎来首艘船——目前仅约800米岸线用于培训/测试靠泊（688 TEU的JI HAI ZHI XING 10月底靠泊），正吹填扩展至2,000米。五期将是小洋山北侧首个集装箱码头，设计产能700万TEU（洋山前四期年吞吐超2,800万TEU）；首批泊位商业运营预计2026年底或2027年初。欧洲方面，Eurogate与APM Terminals批准10亿欧元计划，通过自动化与加密将北海码头不来梅（NTB）从300万扩建至400万TEU——因其无法向邻近国家公园实体扩建。NTB是Gemini枢纽（马士基占60–70%运量），有18台岸桥、码头铁路，主环线为20,500 TEU的AE5/NE4。意大利奥古斯塔港启用1.75亿欧元集装箱码头扩建（新增11.58万平方米堆场、约580米泊位）；和记大巴哈马自由港集装箱码头接收4台新振华岸桥，属1亿美元现代化计划，投用后将有14台岸桥与7台远控吊。',
+    impactItems: [
+      {icon:'🏗️', en:'Yangshan Phase 5: first ships, 7.0 Mteu design, north Xiaoyangshan, commercial ops late 2026/early 2027', zh:'洋山五期：首艘船靠泊、设计700万TEU、小洋山北侧、2026底/2027初商业运营'},
+      {icon:'⚙️', en:'Bremerhaven NTB: EUR 1bn, 3.0→4.0 Mteu via automation, Gemini hub (Maersk 60-70%), 18 STS', zh:'不来梅NTB：10亿欧元、300→400万TEU靠自动化，Gemini枢纽（马士基60–70%）、18台岸桥'},
+      {icon:'🌍', en:'Augusta EUR 175M expansion; Hutchison Freeport 4 ZPMC STS, USD 100M program → 7 remote cranes', zh:'奥古斯塔1.75亿扩建；和记自由港4台振华岸桥、1亿美元计划→7台远控吊'},
+      {icon:'🎯', en:'CUL: plan EDI/API for Yangshan T5 automated gates before launch; benchmark terminal partners vs NTB automation', zh:'CUL：在洋山五期投用前规划自动化闸口EDI/API；以NTB自动化水平对标码头伙伴'},
+    ]
+  },
+};
+
+function showDetail(card) {
+  document.querySelectorAll('.article-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  const id = parseInt(card.getAttribute('data-id'));
+  const lang = document.body.getAttribute('data-lang') || 'en';
+  const d = detailData[id];
+  let html = '';
+  if(d) {
+    html = `
+      <span class="dept-tag ${d.tagClass}" style="display:inline-block;margin-bottom:10px;">${d.deptLabel}</span>
+      <div class="detail-title en">${d.titleEn}</div>
+      <div class="detail-title zh">${d.titleZh}</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:14px;">📡 ${d.sourceDate}</div>
+      <div style="font-size:12px;line-height:1.7;color:#333;margin-bottom:16px;">
+        <span class="en">${d.bodyEn}</span>
+        <span class="zh">${d.bodyZh}</span>
+      </div>
+      <div class="impact-box">
+        <h4>🎯 CUL Impact Assessment</h4>
+        <div class="impact-items">
+          ${d.impactItems.map(item => `
+            <div class="imp-item">
+              <span>${item.icon}</span>
+              <span class="en">${item.en}</span>
+              <span class="zh">${item.zh}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  } else {
+    // Generic detail from card content
+    const title = card.querySelector('.card-title').textContent;
+    const titleZh = card.querySelector('.card-title-zh') ? card.querySelector('.card-title-zh').textContent : '';
+    const excerpt = card.querySelector('.card-excerpt') ? card.querySelector('.card-excerpt').textContent : '';
+    const culText = card.querySelector('.cul-bar-text') ? card.querySelector('.cul-bar-text').textContent : '';
+    html = `
+      <div class="detail-title en">${title}</div>
+      <div class="detail-title zh">${titleZh}</div>
+      <div style="font-size:12px;line-height:1.7;color:#333;margin-bottom:16px;">${excerpt}</div>
+      <div class="impact-box">
+        <h4>🎯 CUL Impact Assessment</h4>
+        <div style="font-size:12px;line-height:1.7;">${culText}</div>
+      </div>`;
+  }
+  document.getElementById('sidebarContent').innerHTML = html;
+}
+
+// Market tabs
+function showTab(tab, btn) {
+  document.querySelectorAll('.market-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.market-panel').forEach(p => p.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const panel = document.getElementById('tab-' + tab);
+  if(panel) panel.classList.add('active');
+}
+</script>
+</body>
+</html>
