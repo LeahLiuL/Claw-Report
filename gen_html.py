@@ -1835,6 +1835,11 @@ function _loadXlsx(cb){
           <option value="2026">2026 YTD</option>
           <option value="2025">2025</option>
           <option value="2024">2024</option>
+          <option value="2023">2023</option>
+          <option value="2022">2022</option>
+          <option value="2021">2021</option>
+          <option value="2020">2020</option>
+          <option value="2019">2019</option>
         </select>
         <button class="btn btn-history" onclick="openHistory()">&#128203; History</button>
         <button class="btn btn-export" id="btnExport" onclick="exportExcel()">&#8595; Export Excel</button>
@@ -7356,8 +7361,8 @@ function init(){
 }
 // init() only called after login success (see LOGIN section above)
 
-// ── 历史年份数据 + 年份切换（2024/2025）──────────────────────────────────
-// 通过 ?year=2024/2025 在 init() 之前替换 TODAY_DATA；init 仍只执行一次，
+// ── 历史年份数据 + 年份切换（2019-2025）─────────────────────────────────
+// 通过 ?year=2019..2025 在 init() 之前替换 TODAY_DATA；init 仍只执行一次，
 // 因此不会重复绑定事件，也不会把历史数据写进 snapshot（见 saveSnapshot 守卫）。
 const HIST_DATA = __HIST_DATA__;
 function switchYear(y){
@@ -7434,7 +7439,7 @@ def main():
     col_defs_summary = [{"key":c[0],"label":c[1],"defaultVisible":c[2]} for c in SUMMARY_COLUMNS]
     col_defs_full    = [{"key":c[0],"label":c[1],"defaultVisible":c[3]} for c in FULL_COLUMNS]
 
-    # ── 历史年份数据（2024/2025）：读取 history_YYYY.json 内嵌到页面 ──
+    # ── 历史年份数据（2019-2025）：读取 history_YYYY.json 内嵌到页面 ──
     # 注意：history_*.json 随仓库一起提交，位于 SCRIPT_DIR；GEN_DIR（P 盘生成结果目录）
     # 里可能没有，所以两个位置都要找，避免 auto_update 重建时把 HIST_DATA 变成空对象。
     _hist_dirs = []
@@ -7442,7 +7447,7 @@ def main():
         if _d and _d not in _hist_dirs:
             _hist_dirs.append(_d)
     hist_data = {}
-    for _hy in ('2024', '2025'):
+    for _hy in ('2019', '2020', '2021', '2022', '2023', '2024', '2025'):
         _hp = None
         for _d in _hist_dirs:
             _cand = os.path.join(_d, 'history_%s.json' % _hy)
