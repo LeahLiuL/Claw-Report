@@ -182,6 +182,9 @@ function _loadXlsx(cb) {
   .trendtbl.rp td.n { font-variant-numeric:tabular-nums; }
   .trendtbl.rp tr.cur { background:#fff8e6; }
   .trendtbl.rp td.vessel { text-align:left; font-weight:600; color:#1F4E79; }
+  .trendtbl.rp tr.rp-mainrow { cursor:pointer; }
+  .trendtbl.rp tr.rp-mainrow:hover td { background:#eaf2fa; }
+  .trendtbl.rp tr.rp-detail > td { background:#f8fbff; text-align:left; padding:0; border-bottom:2px solid #cddceb; }
   .rp-meta { font-size:12px; color:#5a6e82; margin:2px 0 10px; }
   .rp-type { display:inline-block; padding:1px 6px; border-radius:9px; background:#e8eff6; color:#1F4E79; font-size:10px; font-weight:700; }
   .rp-type.NOON { background:#e3f0ff; color:#1F4E79; }
@@ -265,7 +268,7 @@ function _loadXlsx(cb) {
       <span class="lbl">From:</span><input type="date" id="rpFrom" onchange="renderReports()">
       <span class="lbl">To:</span><input type="date" id="rpTo" onchange="renderReports()">
       <button onclick="renderReports()">Apply</button>
-      <button onclick="loadFullFields()" title="Load every field of every report for the selected vessel (from encrypted per-vessel file)">&#128220; All fields</button>
+      <button onclick="toggleExpandAllRows()" title="Expand / collapse all report rows (loads each vessel's full fields on demand)">&#128220; Expand all rows</button>
       <button onclick="exportReportsCSV()">&#8681; CSV</button>
       <button onclick="clearReportFilters()">Reset</button>
       <button onclick="showTable()">&larr; Dashboard</button>
@@ -273,7 +276,7 @@ function _loadXlsx(cb) {
     <div class="trendgrid">
       <div class="panel">
         <h3>Report Explorer — every captured field of every report</h3>
-        <div class="panel-note">选出<b>船只 + 报告类型 + 时间段</b>，列出该船在该区间的每一条报告的<b>全部原始字段</b>（payload 里能拿到的都在这里）：报告时间、船名/代码/lane、报告类型，以及 LSFO / HSFO / MGO / ULSFO / Ballast / Fresh Water ROB、航速 Speed、来源标记 Source、精确时间戳。默认按时间<b>倒序</b>（最新在上）。<b>rt</b> 为报告发出时间，<b>t</b> 为解析出的报告时间，<b>Source(f)</b>=1 表示邮件正文/附件抓取。</div>
+        <div class="panel-note"><b>点击任意一行 ▸</b> 即可就地展开该条报告的<b>全部原始字段</b>（从该船的加密字段文件按需加载）；再点收起。也可用右上角 <b>Expand all rows</b> 一次展开当前筛选结果。字段包括：报告时间、船名/代码/lane、报告类型、LSFO / HSFO / MGO / ULSFO / Ballast / Fresh Water ROB、航速 Speed、来源标记 Source 等 payload 里拿到的全部值。默认按时间<b>倒序</b>。<b>rt</b>=报告接收时间，<b>t</b>=解析出的报告时间，<b>Source(f)</b>=1 表示邮件正文/附件抓取。</div>
         <div class="rp-meta" id="rpMeta"></div>
         <div class="rp-wrap"><div id="rpTable" style="max-height:600px;overflow:auto"></div></div>
         <div id="rpFullWrap" style="margin-top:14px;display:none">
@@ -1533,6 +1536,9 @@ function rpFiltered(){
   out.sort(function(a,b){ var x=a.rt||a.t||'', y=b.rt||b.t||''; return x<y?1:(x>y?-1:0); });
   return out;
 }
+function rpRowSig(r){
+  return (r.rt||r.t||'')+'|'+(r.v||'')+'|'+(r.rtype||'');
+}
 function renderReports(){
   if(!DATA) return;
   buildReportFilters();
@@ -1544,18 +1550,24 @@ function renderReports(){
   var capped=false;
   if(noVessel && allRows.length>CAP){ shown=allRows.slice(0,CAP); capped=true; }
   var rows=shown;
+  RP_VIEW=rows.slice();   // index-based lookup for inline onclick (avoids quote-escaping issues)
   var meta=document.getElementById('rpMeta');
   if(meta){
     meta.textContent=allRows.length+' report(s)'+(allRows.length?' · '+(allRows[allRows.length-1].t||'').slice(0,10)+' → '+(allRows[0].t||'').slice(0,10):'')
-      +(capped?' — showing latest '+CAP+', narrow filters or export CSV for all':'');
+      +(capped?' — showing latest '+CAP+', narrow filters or export CSV for all':'')
+      +' · click any row to expand all fields';
   }
   var h='<table class="trendtbl rp"><thead><tr>'+
-    '<th>Report Time (rt)</th><th>Vessel</th><th>Code</th><th>Lane</th><th>Type</th>'+
+    '<th style="width:22px"></th><th>Report Time (rt)</th><th>Vessel</th><th>Code</th><th>Lane</th><th>Type</th>'+
     '<th>LSFO</th><th>HSFO</th><th>MGO</th><th>ULSFO</th><th>Ballast</th><th>Fresh Wtr</th>'+
     '<th>Speed</th><th>Source(f)</th><th>Parsed (t)</th></tr></thead><tbody>';
-  rows.forEach(function(r){
+  rows.forEach(function(r,ri){
     var ty=r.rtype||'';
-    h+='<tr>'+
+    var sig=rpRowSig(r);
+    var st=RP_ROW[sig]||{};
+    var open=!!st.open;
+    h+='<tr class="rp-mainrow" onclick="toggleRowExpand('+ri+')" title="Click to expand all fields">'+
+      '<td style="color:#1F4E79">'+(open?'&#9660;':'&#9654;')+'</td>'+
       '<td class="n" title="'+escAttr(r.rt||'')+'">'+(r.rt||'')+'</td>'+
       '<td class="vessel">'+escAttr(r.v||'')+'</td>'+
       '<td>'+escAttr(r.c||'')+'</td>'+
@@ -1568,10 +1580,131 @@ function renderReports(){
       '<td class="n">'+(r.f===null||r.f===undefined?'<span class="vd-empty">—</span>':r.f)+'</td>'+
       '<td class="n" style="color:#8a99ab">'+(r.t||'')+'</td>'+
       '</tr>';
+    if(open){
+      h+='<tr class="rp-detail"><td colspan="15">'+rpDetailHTML(r,sig,st)+'</td></tr>';
+    }
   });
   h+='</tbody></table>';
   box.innerHTML=h||'<p style="padding:14px;color:#8a99ab">No reports match. Select a vessel and filters.</p>';
   box.scrollTop=sc;
+}
+// ---- Row-level inline expansion: show every captured field of THIS report ----
+var RP_ROW = {};          // sig -> {open:bool, loading, report, noData}
+var RP_LOADING = {};      // normalized vessel -> array of callbacks waiting for load
+var RP_FULL_CACHE = {};   // normalized vessel -> merged reports[] (independent of scheme-B FULL_CACHE)
+var RP_VIEW = [];         // current displayed rows (renderReports sets it)
+function toggleRowExpand(idx){
+  var r=RP_VIEW[idx];
+  if(!r) return;
+  toggleRowExpandSig(rpRowSig(r));
+}
+function rpDetailHTML(r,sig,st){
+  if(st.loading) return '<div style="padding:12px;color:#5a6e82;font-size:12px">Loading all fields for '+escAttr(r.v||'')+' ...</div>';
+  var rep=st.report;
+  if(rep===null) return '<div style="padding:12px;color:#8a99ab;font-size:12px">No stored fields for this report. (No matching record in the per-vessel field archive.)</div>';
+  if(!rep) return '<div style="padding:12px;color:#8a99ab;font-size:12px">No field archive available for '+escAttr(r.v||'')+'.</div>';
+  var fl=rep.fl||[];
+  var sorted=fl.slice().sort(function(a,b){
+    var sa=_stageRank(a[2]), sb=_stageRank(b[2]);
+    if(sa!==sb) return sa-sb;
+    return String(a[0]).localeCompare(String(b[0]));
+  });
+  var h='<div style="padding:6px 10px 10px">'
+    + '<div style="font-size:11.5px;color:#5a6e82;margin-bottom:6px">Subject: <b style="color:#1F4E79">'+escAttr(rep.su||'')+'</b> &nbsp;·&nbsp; Type: <b>'+escAttr(rep.ty||'—')+'</b> &nbsp;·&nbsp; '+fl.length+' fields</div>';
+  if(!sorted.length){ h+='<div style="color:#8a99ab;font-size:12px;padding:6px 0">Report captured, but no parsed field values.</div>'; }
+  else{
+    h+='<table class="trendtbl rp"><thead><tr><th>Field</th><th>Value</th><th>Stage</th><th>Original label</th><th>Unit</th></tr></thead><tbody>';
+    sorted.forEach(function(f){
+      var stage=f[2]||'';
+      h+='<tr><td class="vessel">'+escAttr(f[0]||'')+'</td>'
+        + '<td class="n">'+escAttr(String(f[1]))+'</td>'
+        + '<td>'+(stage?'<span class="rp-type">'+escAttr(stage)+'</span>':'<span class="vd-empty">—</span>')+'</td>'
+        + '<td style="color:#8a99ab">'+escAttr(f[3]||'')+'</td>'
+        + '<td>'+escAttr(f[4]||'')+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }
+  h+='</div>';
+  return h;
+}
+function toggleRowExpandSig(sig){
+  var st=RP_ROW[sig]||{};
+  st.open=!st.open;
+  RP_ROW[sig]=st;
+  if(st.open && !st.report && !st.loading && !st.noData){
+    // find the source row to know the vessel + rt
+    var H=(DATA&&DATA.history)||[];
+    var r=null;
+    for(var i=0;i<H.length;i++){ if(rpRowSig(H[i])===sig){ r=H[i]; break; } }
+    if(r && r.v){
+      st.loading=true; RP_ROW[sig]=st; renderReports();
+      ensureVesselFull(r.v,function(docs){
+        var s2=RP_ROW[sig]||{}; s2.loading=false;
+        if(!docs || !docs.length){ s2.report=null; s2.noData=true; }
+        else { s2.report=matchFullReport(r,docs); }
+        RP_ROW[sig]=s2; renderReports();
+      });
+    } else { st.report=null; RP_ROW[sig]=st; renderReports(); }
+  } else {
+    renderReports();
+  }
+}
+function toggleExpandAllRows(){
+  var shown=rpFiltered();
+  var noVessel=!(document.getElementById('rpVessel').value||'');
+  if(noVessel && shown.length>300) shown=shown.slice(0,300);
+  var anyClosed=shown.some(function(r){ var s=RP_ROW[rpRowSig(r)]||{}; return !s.open; });
+  shown.forEach(function(r){ var sig=rpRowSig(r); var s=RP_ROW[sig]||{}; s.open=anyClosed; RP_ROW[sig]=s; });
+  // preload fields for all distinct vessels that are now open
+  var vessels={};
+  shown.forEach(function(r){ var s=RP_ROW[rpRowSig(r)]||{}; if(s.open && r.v && !s.report && !s.loading && !s.noData) vessels[r.v]=1; });
+  var vs=Object.keys(vessels);
+  if(!vs.length){ renderReports(); return; }
+  vs.forEach(function(v){ ensureVesselFull(v,renderReports); });
+  renderReports();
+}
+// Load + merge all encrypted field files for a vessel (reuses scheme-B primitives)
+function ensureVesselFull(vessel,cb){
+  var nk=_normKey(vessel);
+  if(RP_FULL_CACHE[nk]) return cb(RP_FULL_CACHE[nk]);
+  if(RP_LOADING[nk]){ RP_LOADING[nk].push(cb); return; }
+  RP_LOADING[nk]=[cb];
+  function done(merged){
+    RP_FULL_CACHE[nk]=merged;
+    var cbs=RP_LOADING[nk]||[]; delete RP_LOADING[nk];
+    cbs.forEach(function(f){ f(merged); });
+  }
+  loadManifest().then(function(){
+    var keys=findFullKeys(vessel);
+    if(!keys.length) return done([]);
+    if(!CUR_PWD) return done([]);
+    return Promise.all(keys.map(function(key){
+      if(FULL_CACHE[key] && FULL_CACHE[key].reports) return Promise.resolve(FULL_CACHE[key]);
+      return fetch('report_fields/'+encodeURIComponent(key)+'.enc').then(function(r){
+        if(!r.ok) throw new Error('HTTP '+r.status+' for '+key); return r.text();
+      }).then(function(enc){ return decryptEncText(enc.trim(),CUR_PWD); }).then(function(d){
+        if(!d||!d.reports) throw new Error('decrypt failed '+key);
+        FULL_CACHE[key]=d; return d;
+      });
+    })).then(function(docs){
+      var seen={},merged=[];
+      docs.forEach(function(d){ (d.reports||[]).forEach(function(x){
+        var u=(x.id||'')+'|'+(x.rt||''); if(seen[u])return; seen[u]=1; merged.push(x);
+      }); });
+      merged.sort(function(a,b){ var x=a.rt||'',y=b.rt||''; return x<y?1:(x>y?-1:0); });
+      done(merged);
+    });
+  }).catch(function(){ done([]); });
+}
+function matchFullReport(r,reports){
+  var rt=((r.rt||r.t)||'').slice(0,19);
+  if(!rt || rt.length<10) return null;   // no report timestamp -> never fuzzy-match everything
+  var exact=reports.filter(function(x){ return (x.rt||'')===rt; });
+  if(exact.length) return exact[0];
+  var day=rt.slice(0,10), ty=(r.rtype||'').trim();
+  var byDay=reports.filter(function(x){ return (x.rt||'').slice(0,10)===day; });
+  if(ty){ var bt=byDay.filter(function(x){ return (x.ty||'')===ty; }); if(bt.length) return bt[0]; }
+  return byDay[0]||null;
 }
 function clearReportFilters(){
   ['rpVessel','rpType','rpFrom','rpTo'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
