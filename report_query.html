@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全字段报告库 · 本地查询</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#30363d;
+    --txt:#e6edf3; --dim:#8b949e; --accent:#58a6ff; --accent2:#d29922;
+    --ok:#3fb950; --warn:#f0883e; --chip:#21262d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:13px/1.5 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
+  a{color:var(--accent)}
+  header{padding:16px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{margin:0;font-size:17px;font-weight:600}
+  .sub{color:var(--dim);font-size:12px;margin-top:4px}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:6px;
+        padding:7px 12px;min-width:120px}
+  .stat b{display:block;font-size:17px;color:var(--accent)}
+  .stat span{color:var(--dim);font-size:11px}
+  .tabs{display:flex;gap:4px;padding:12px 22px 0;border-bottom:1px solid var(--line)}
+  .tab{padding:8px 16px;cursor:pointer;color:var(--dim);border:1px solid transparent;
+       border-bottom:none;border-radius:6px 6px 0 0;font-size:13px}
+  .tab.active{color:var(--txt);background:var(--panel2);border-color:var(--line)}
+  main{padding:16px 22px 60px}
+  .tabpane{display:none}
+  .tabpane.active{display:block}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{color:var(--dim);font-size:11px}
+  input,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:5px;padding:7px 9px;font-size:13px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  input[type=text]{width:170px}
+  button{background:var(--accent);color:#04121f;border:none;border-radius:5px;
+    padding:8px 16px;font-weight:600;cursor:pointer;font-size:13px}
+  button:hover{filter:brightness(1.1)}
+  button.ghost{background:var(--chip);color:var(--txt);border:1px solid var(--line)}
+  table{border-collapse:collapse;width:100%;background:var(--panel);
+    border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);
+    white-space:nowrap;font-size:12px}
+  th{background:var(--panel2);color:var(--dim);font-weight:600;position:sticky;top:0;cursor:pointer}
+  tr:hover td{background:#1b2230}
+  tbody tr{cursor:pointer}
+  .type{font-size:11px;padding:2px 7px;border-radius:10px;background:var(--chip)}
+  .type-BERTH{color:var(--accent2)} .type-NOON{color:var(--accent)}
+  .type-SAILING{color:var(--ok)} .type-ANCHOR,.type-DRIFT{color:var(--warn)}
+  .pager{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--dim)}
+  .hint{color:var(--dim);font-size:12px;margin:6px 0}
+  /* detail panel */
+  #detail{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;
+    padding:30px;overflow:auto}
+  .dlg{max-width:1100px;margin:0 auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:20px 24px}
+  .dlghead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;
+    border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+  .dlghead h2{margin:0;font-size:16px}
+  .dlgmeta{color:var(--dim);font-size:12px;margin-top:6px;display:flex;gap:16px;flex-wrap:wrap}
+  .close{background:var(--chip);color:var(--txt);border:1px solid var(--line);
+    border-radius:5px;padding:5px 12px;cursor:pointer}
+  .grp{margin:14px 0 6px;color:var(--accent2);font-size:12px;font-weight:600;
+    border-left:3px solid var(--accent2);padding-left:8px}
+  .kv td:nth-child(2){color:var(--dim)}
+  .kv td:nth-child(4){color:var(--accent);font-weight:600}
+  .kv td:nth-child(5){color:var(--dim);width:60px}
+  .empty{padding:30px;text-align:center;color:var(--dim)}
+  .statline{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;color:var(--dim)}
+  .statline b{color:var(--txt)}
+  .mini td,.mini th{padding:5px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>全字段报告库 · 本地查询</h1>
+  <div class="sub">数据仅存本机 · rob_data/reports.db · 不上传 GitHub</div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="tabs">
+  <div class="tab active" data-t="reports">报告检索</div>
+  <div class="tab" data-t="fields">字段查询</div>
+</div>
+
+<main>
+  <!-- ============ 报告检索 ============ -->
+  <section class="tabpane active" id="pane-reports">
+    <div class="bar">
+      <div class="fld"><label>船名</label><input id="r-vessel" list="vlist" placeholder="模糊匹配"></div>
+      <datalist id="vlist"></datalist>
+      <div class="fld"><label>代码</label><input id="r-code" list="clist" style="width:90px"></div>
+      <datalist id="clist"></datalist>
+      <div class="fld"><label>类型</label><select id="r-type"><option value="">全部</option></select></div>
+      <div class="fld"><label>起始日期</label><input id="r-from" type="date"></div>
+      <div class="fld"><label>截止日期</label><input id="r-to" type="date"></div>
+      <div class="fld"><label>主题/发件人</label><input id="r-q" placeholder="关键词"></div>
+      <button onclick="loadReports(0)">查询</button>
+      <button class="ghost" onclick="resetReports()">重置</button>
+    </div>
+    <div class="hint" id="r-hint">点任意行查看该报告的全部字段（含 POB/FWE/ANCHOR 各阶段值）。</div>
+    <table>
+      <thead><tr>
+        <th onclick="sortRep('received')">接收时间</th>
+        <th onclick="sortRep('vessel')">船名</th>
+        <th onclick="sortRep('code')">代码</th>
+        <th onclick="sortRep('report_type')">类型</th>
+        <th>主题</th>
+        <th onclick="sortRep('field_count')">字段数</th>
+      </tr></thead>
+      <tbody id="r-body"></tbody>
+    </table>
+    <div class="pager">
+      <button class="ghost" onclick="loadReports(page-1)" id="prev">上一页</button>
+      <span id="r-page"></span>
+      <button class="ghost" onclick="loadReports(page+1)" id="next">下一页</button>
+    </div>
+  </section>
+
+  <!-- ============ 字段查询 ============ -->
+  <section class="tabpane" id="pane-fields">
+    <div class="bar">
+      <div class="fld"><label>字段</label><select id="f-field" list="flist" style="width:260px"></select></div>
+      <div class="fld"><label>船名</label><input id="f-vessel" list="vlist" placeholder="模糊匹配"></div>
+      <div class="fld"><label>类型</label><select id="f-type"><option value="">全部</option></select></div>
+      <div class="fld"><label>起始日期</label><input id="f-from" type="date"></div>
+      <div class="fld"><label>截止日期</label><input id="f-to" type="date"></div>
+      <button onclick="loadField()">查询</button>
+    </div>
+    <div class="statline" id="f-stats"></div>
+    <div class="hint">字段值按时间倒序；同一报告若有多个阶段（POB/FWE/ANCHOR）会分别列出。</div>
+    <table class="mini">
+      <thead><tr><th>接收时间</th><th>船名</th><th>类型</th><th>阶段</th><th>值</th><th>单位</th></tr></thead>
+      <tbody id="f-body"></tbody>
+    </table>
+  </section>
+</main>
+
+<!-- detail overlay -->
+<div id="detail" onclick="if(event.target===this)closeDetail()">
+  <div class="dlg">
+    <div class="dlghead">
+      <div>
+        <h2 id="d-title"></h2>
+        <div class="dlgmeta" id="d-meta"></div>
+      </div>
+      <button class="close" onclick="closeDetail()">关闭</button>
+    </div>
+    <div id="d-body"></div>
+  </div>
+</div>
+
+<script>
+let META={}, page=0, pageSize=50, repTotal=0, repSort='received', repDesc=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function get(url){
+  const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+}
+
+async function initMeta(){
+  META=await get('/api/meta');
+  const s=META.stats;
+  $('stats').innerHTML=[
+    ['报告总数',s.reports],['字段行数',s.fields_rows.toLocaleString()],
+    ['字段种类',s.distinct_fields],['原件归档',s.archives],
+    ['最早报告',(s.min_received||'').slice(0,10)],['最新报告',(s.max_received||'').slice(0,16)]
+  ].map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${k}</span></div>`).join('');
+  $('vlist').innerHTML=META.vessels.map(v=>`<option value="${esc(v)}">`).join('');
+  $('clist').innerHTML=META.codes.map(v=>`<option value="${esc(v)}">`).join('');
+  const tsel=[...$('r-type'),...$('f-type')];
+  META.types.forEach(t=>tsel.forEach(s=>s.add(new Option(t,t))));
+  $('f-field').innerHTML=META.fields.map(f=>`<option value="${esc(f.field)}">${esc(f.field)} (${f.n})</option>`).join('');
+  loadReports(0);
+}
+
+function repArgs(){
+  const p=new URLSearchParams();
+  const v=$('r-vessel').value.trim(), c=$('r-code').value.trim(),
+        t=$('r-type').value, f=$('r-from').value, to=$('r-to').value, q=$('r-q').value.trim();
+  if(v)p.set('vessel',v); if(c)p.set('code',c); if(t)p.set('type',t);
+  if(f)p.set('from',f); if(to)p.set('to',to); if(q)p.set('q',q);
+  p.set('limit',pageSize); return p;
+}
+async function loadReports(p){
+  page=Math.max(0,p||0);
+  const par=repArgs(); par.set('offset',page*pageSize);
+  const d=await get('/api/reports?'+par);
+  repTotal=d.total;
+  $('r-hint').textContent=`共 ${d.total} 封报告 · 点任意行查看全部字段`;
+  $('r-body').innerHTML=d.rows.length?d.rows.map(r=>`<tr onclick="openReport('${r.mail_id}')">
+    <td>${esc(r.received)}</td><td>${esc(r.vessel)}</td><td>${esc(r.code)}</td>
+    <td><span class="type type-${esc(r.report_type)}">${esc(r.report_type||'-')}</span></td>
+    <td>${esc(r.subject)}</td><td>${r.field_count}</td></tr>`).join('')
+    :`<tr><td colspan="6" class="empty">无匹配报告</td></tr>`;
+  const pages=Math.ceil(d.total/pageSize);
+  $('r-page').textContent=`第 ${page+1} / ${Math.max(1,pages)} 页`;
+  $('prev').disabled=page<=0; $('next').disabled=page+1>=pages;
+}
+function resetReports(){['r-vessel','r-code','r-q','r-from','r-to'].forEach(i=>$(i).value='');
+  $('r-type').value=''; loadReports(0);}
+function sortRep(col){repDesc=(repSort===col)?!repDesc:false; repSort=col; loadReports(0);}
+
+async function openReport(mid){
+  const d=await get('/api/report?mid='+encodeURIComponent(mid));
+  if(d.error){alert(d.error);return;}
+  const r=d.report;
+  $('d-title').textContent=`${r.vessel||'(未知船名)'} · ${r.report_type||'-'} · ${r.received}`;
+  $('d-meta').innerHTML=[
+    ['代码',r.code],['主题',r.subject],['发件人',r.sender],
+    ['文件夹',r.folder],['附件',r.attach_name],['字段数',r.field_count],
+    ['mail_id',r.mail_id]
+  ].map(([k,v])=>`<span><b>${k}:</b> ${esc(v)}</span>`).join('');
+  // group by stage
+  const groups={};
+  d.fields.forEach(f=>{const g=f.stage||'通用'; (groups[g]=groups[g]||[]).push(f);});
+  const order=['通用','FWE','POB','ANCHOR AWEIGH','DROP ANCHOR',...Object.keys(groups).filter(g=>!['通用','FWE','POB','ANCHOR AWEIGH','DROP ANCHOR'].includes(g))];
+  let html='';
+  order.filter(g=>groups[g]).forEach(g=>{
+    html+=`<div class="grp">${esc(g)} · ${groups[g].length} 项</div>`;
+    html+=`<table class="kv"><thead><tr><th>字段</th><th>原始标签</th><th>单元格</th><th>值</th><th>单位</th></tr></thead><tbody>`;
+    html+=groups[g].map(f=>`<tr><td>${esc(f.field)}</td><td>${esc(f.label)}</td>
+      <td>${esc(f.sheet)}!${esc(f.cell)}</td><td>${esc(f.value)}</td><td>${esc(f.unit)}</td></tr>`).join('');
+    html+='</tbody></table>';
+  });
+  $('d-body').innerHTML=html||'<div class="empty">该报告未抽到字段</div>';
+  $('detail').style.display='block'; document.body.style.overflow='hidden';
+}
+function closeDetail(){$('detail').style.display='none';document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
+
+async function loadField(){
+  const field=$('f-field').value;
+  if(!field){alert('请选择字段');return;}
+  const p=new URLSearchParams({field});
+  const v=$('f-vessel').value.trim(), t=$('f-type').value,
+        f=$('f-from').value, to=$('f-to').value;
+  if(v)p.set('vessel',v); if(t)p.set('type',t); if(f)p.set('from',f); if(to)p.set('to',to);
+  const [st,va]=await Promise.all([get('/api/fieldstats?field='+encodeURIComponent(field)),
+                                   get('/api/values?'+p)]);
+  const n=st.num_stat||{};
+  $('f-stats').innerHTML=[
+    `字段 <b>${esc(field)}</b>`, `总出现 <b>${st.total}</b>`,
+    n.n_num?`数值 <b>${n.n_num}</b> 次 · 最小 <b>${n.min}</b> · 最大 <b>${n.max}</b> · 均值 <b>${n.avg}</b>`:'',
+    st.by_type.length?`类型: ${st.by_type.map(x=>`${esc(x.t)} ${x.n}`).join(' / ')}`:''
+  ].filter(Boolean).join('　');
+  $('f-body').innerHTML=va.rows.length?va.rows.map(r=>`<tr>
+    <td>${esc(r.received)}</td><td>${esc(r.vessel)}</td>
+    <td><span class="type type-${esc(r.report_type)}">${esc(r.report_type||'-')}</span></td>
+    <td>${esc(r.stage||'-')}</td><td>${esc(r.val)}</td><td>${esc(r.unit)}</td></tr>`).join('')
+    :`<tr><td colspan="6" class="empty">无匹配值</td></tr>`;
+}
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); $('pane-'+t.dataset.t).classList.add('active');
+});
+
+initMeta().catch(e=>{$('stats').innerHTML='<div class="stat"><b>加载失败</b><span>'+esc(e.message)+'</span></div>';});
+</script>
+</body>
+</html>
