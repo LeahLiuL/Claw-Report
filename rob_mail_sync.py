@@ -400,6 +400,29 @@ def main():
         toks += [x for x in extra_toks if x[0] not in known]
         toks.sort(key=lambda x: -len(x[0]))
         print("fleet schedule: %d vessels, +%d new tokens" % (len(fleet_by_name), len(extra_toks)))
+        # 2026-12-17: 船期表里的每一艘未下线船都要在 fuel report 里显示, 不管有没有
+        # 收到过 ROB 报告。之前只在抓到报告时才动态建记录, 导致 schedule 有 56 艘
+        # 而报表只有 50 艘。这里按 schedule 全量补骨架(found=false), 网页会标注
+        # "No ROB report from Master found in mailbox"。已有船的记录绝不动。
+        _added = 0
+        for _vname, _fl in fleet_by_name.items():
+            if _vname in byname:
+                continue
+            byname[_vname] = {
+                "vessel": _vname, "code": _fl.get("code", ""),
+                "lane": _fl.get("lane", ""), "pic": _fl.get("pic", ""),
+                "rob_lsfo": None, "rob_hsfo": None, "rob_mgo": None, "rob_ulsfo": None,
+                "rob_bw": None, "rob_fw": None, "rob_refeer": None, "rob_speed": None,
+                "report_type": "", "report_time": None, "source": None,
+                "sender": "", "found": False,
+                "rob_draft_fwd": None, "rob_draft_mid": None, "rob_draft_aft": None,
+            }
+            results.append(byname[_vname])
+            _added += 1
+            print("  [SKELETON] %s (%s) added from fleet schedule (no report yet)"
+                  % (_vname, _fl.get("code", "")))
+        if _added:
+            print("  -> %d skeleton vessel(s) added; every active schedule vessel is now in the report" % _added)
     except Exception as e:
         print("[WARN] load_fleet for tokens failed: %s" % str(e)[:80])
     sender_map = build_sender_map(results)
@@ -427,24 +450,9 @@ def main():
         lst = sorted(cands[vname], key=lambda x: x[0], reverse=True)  # newest first
         rec = byname.get(vname)
         if rec is None:
-            # 船期表里的新船: 命中了它的报告但 rob_results.json 还没有它。
-            # 动态建空记录, 让后续 apply_hit 填充 —— 只在实际抓到报告时才建,
-            # 不会往主表塞永远没报告的空船行。
-            fl = fleet_by_name.get(vname)
-            if not fl:
-                continue
-            rec = {
-                "vessel": vname, "code": fl.get("code", ""),
-                "lane": fl.get("lane", ""), "pic": fl.get("pic", ""),
-                "rob_lsfo": None, "rob_hsfo": None, "rob_mgo": None, "rob_ulsfo": None,
-                "rob_bw": None, "rob_fw": None, "rob_refeer": None, "rob_speed": None,
-                "report_type": "", "report_time": None, "source": None,
-                "sender": "", "found": False,
-                "rob_draft_fwd": None, "rob_draft_mid": None, "rob_draft_aft": None,
-            }
-            byname[vname] = rec
-            results.append(rec)
-            print("  [NEW] %s (%s) added from fleet schedule" % (vname, fl.get("code", "")))
+            # 2026-12-17: 所有未下线的 schedule 船在读表阶段已建好骨架, 这里不应再
+            # 出现缺记录。若真出现(例如邮件里提到船期表外的新船), 不建记录, 跳过。
+            continue
         cur_rt = (rec.get("report_time") or "")[:19]
         for ts, folder, eid, subj, via in lst:
             if eid in seen:
