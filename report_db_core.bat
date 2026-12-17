@@ -30,5 +30,13 @@ echo ----- fields_export %date% %time% ----- >> rob_data\fields_export.log
 "%PYEXE%" report_fields_export.py >> rob_data\fields_export.log 2>&1
 if errorlevel 1 echo [fields][WARN] export failed, continue >> rob_data\fields_export.log
 
+REM export ORIGINAL xlsx report grids (sparse cells + merges) into encrypted
+REM per-vessel .enc files, so Report Explorer can show the actual report sheet
+REM (incl. 20'/40' cargo matrices the field parser misses). Incremental: only
+REM vessels with new reports are rewritten. Small files ARE committed for Pages.
+echo ----- layout_export %date% %time% ----- >> rob_data\layout_export.log
+"%PYEXE%" report_layout_export.py >> rob_data\layout_export.log 2>&1
+if errorlevel 1 echo [layout][WARN] export failed, continue >> rob_data\layout_export.log
+
 echo [report_db] CORE DONE >> %LOG%
 exit /b 0
