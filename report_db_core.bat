@@ -22,5 +22,13 @@ REM parse only reports with parsed_at IS NULL (idempotent).
 "%PYEXE%" report_db.py --parse >> %LOG% 2>&1
 if errorlevel 1 echo [report_db][WARN] parse failed, continue >> %LOG%
 
+REM export ALL fields into per-vessel encrypted .enc files for the web
+REM Report Explorer. Incremental: only vessels with new reports are rewritten.
+REM These small encrypted files ARE committed (unlike reports.db) so Pages can
+REM serve them. Failure here never blocks ROB. See rob_data\fields_export.log
+echo ----- fields_export %date% %time% ----- >> rob_data\fields_export.log
+"%PYEXE%" report_fields_export.py >> rob_data\fields_export.log 2>&1
+if errorlevel 1 echo [fields][WARN] export failed, continue >> rob_data\fields_export.log
+
 echo [report_db] CORE DONE >> %LOG%
 exit /b 0

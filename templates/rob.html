@@ -265,6 +265,7 @@ function _loadXlsx(cb) {
       <span class="lbl">From:</span><input type="date" id="rpFrom" onchange="renderReports()">
       <span class="lbl">To:</span><input type="date" id="rpTo" onchange="renderReports()">
       <button onclick="renderReports()">Apply</button>
+      <button onclick="loadFullFields()" title="Load every field of every report for the selected vessel (from encrypted per-vessel file)">&#128220; All fields</button>
       <button onclick="exportReportsCSV()">&#8681; CSV</button>
       <button onclick="clearReportFilters()">Reset</button>
       <button onclick="showTable()">&larr; Dashboard</button>
@@ -275,6 +276,13 @@ function _loadXlsx(cb) {
         <div class="panel-note">选出<b>船只 + 报告类型 + 时间段</b>，列出该船在该区间的每一条报告的<b>全部原始字段</b>（payload 里能拿到的都在这里）：报告时间、船名/代码/lane、报告类型，以及 LSFO / HSFO / MGO / ULSFO / Ballast / Fresh Water ROB、航速 Speed、来源标记 Source、精确时间戳。默认按时间<b>倒序</b>（最新在上）。<b>rt</b> 为报告发出时间，<b>t</b> 为解析出的报告时间，<b>Source(f)</b>=1 表示邮件正文/附件抓取。</div>
         <div class="rp-meta" id="rpMeta"></div>
         <div class="rp-wrap"><div id="rpTable" style="max-height:600px;overflow:auto"></div></div>
+        <div id="rpFullWrap" style="margin-top:14px;display:none">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+            <span id="rpFullInfo" style="font-size:12px;color:#8a99ab"></span>
+            <button onclick="document.getElementById('rpFullWrap').style.display='none'">Hide fields</button>
+          </div>
+          <div id="rpFullBody" style="max-height:640px;overflow:auto"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -431,6 +439,7 @@ function restoreViewState(tabId){
 /* ==== VIEW_STATE_END ==== */
 var ENC = "__ENC__";
 var DATA = null, sortKey = "seq", sortAsc = true;
+var CUR_PWD = "";   // 解锁密码(仅内存), 供 Report Explorer 解密独立 .enc 文件用
 // 已下线船: 默认隐藏, 由工具栏『已下线』开关控制是否并入表格/导出
 var SHOW_OFF = false;
 
@@ -501,19 +510,20 @@ function _b64bytes(s){
   for(i=0;i<bin.length;i++) o[i]=bin.charCodeAt(i);
   return o;
 }
-function _cryptojsFallback(pwd){
+function _cryptojsFallback(encStr,pwd){
   try{
-    var dec=CryptoJS.AES.decrypt(ENC,pwd).toString(CryptoJS.enc.Utf8);
+    var dec=CryptoJS.AES.decrypt(encStr,pwd).toString(CryptoJS.enc.Utf8);
     return dec?JSON.parse(dec):null;
   }catch(e){return null;}
 }
-function tryUnlockFast(pwd){
+// 通用解密: 作用于任意 CryptoJS 兼容 ENC 串(主 payload 或按船的独立 .enc 文件)。
+function decryptEncText(encStr,pwd){
   return new Promise(function(resolve){
     var sub=window.crypto&&window.crypto.subtle;
-    if(!sub){resolve(_cryptojsFallback(pwd));return;}
+    if(!sub){resolve(_cryptojsFallback(encStr,pwd));return;}
     try{
-      var raw=_b64bytes(ENC);
-      if(String.fromCharCode(raw[0],raw[1],raw[2],raw[3],raw[4],raw[5],raw[6],raw[7])!=='Salted__'){resolve(_cryptojsFallback(pwd));return;}
+      var raw=_b64bytes(encStr);
+      if(String.fromCharCode(raw[0],raw[1],raw[2],raw[3],raw[4],raw[5],raw[6],raw[7])!=='Salted__'){resolve(_cryptojsFallback(encStr,pwd));return;}
       var salt=raw.slice(8,16),ct=raw.slice(16);
       var kd=_evpKey(new TextEncoder().encode(pwd),salt,32,16);
       sub.importKey('raw',kd.key,{name:'AES-CBC'},false,['decrypt']).then(function(key){
@@ -521,10 +531,11 @@ function tryUnlockFast(pwd){
       }).then(function(buf){
         var txt=new TextDecoder('utf-8').decode(buf);
         resolve(JSON.parse(txt));
-      }).catch(function(){resolve(_cryptojsFallback(pwd));});
-    }catch(e){resolve(_cryptojsFallback(pwd));}
+      }).catch(function(){resolve(_cryptojsFallback(encStr,pwd));});
+    }catch(e){resolve(_cryptojsFallback(encStr,pwd));}
   });
 }
+function tryUnlockFast(pwd){ return decryptEncText(ENC,pwd); }
 function cacheUnlock(pwd,obj){
   _pwdWrite(pwd);     // 只存密码, sessionStorage 配额足够
   _memWrite(obj);     // 大数据放父窗口内存
@@ -545,20 +556,21 @@ function doUnlock(){
   tryUnlockFast(pwd).then(function(d){
     _unlocking=false;
     if(btn) btn.textContent='Unlock';
-    if(d){ DATA=d; cacheUnlock(pwd,d); enterApp(); }
+    if(d){ CUR_PWD=pwd; DATA=d; cacheUnlock(pwd,d); enterApp(); }
     else{ err.textContent='Wrong password, please try again'; }
   });
 }
 // 页面加载: ①同源父窗口内存命中 → 瞬间进入 ②会话内已存密码 → 自动解密进入
 // ③否则显示密码框。浏览器关闭后 sessionStorage 清空, 需要重新输入。
 (function tryAutoUnlock(){
+  CUR_PWD=_pwdRead();
   var m=_memRead();
   if(m){ DATA=m; enterApp(); return; }
-  var pwd=_pwdRead();
+  var pwd=CUR_PWD;
   if(pwd){
     tryUnlockFast(pwd).then(function(d){
-      if(d){ DATA=d; _memWrite(d); enterApp(); }
-      else{ _pwdClear(); showLock(); }
+      if(d){ CUR_PWD=pwd; DATA=d; _memWrite(d); enterApp(); }
+      else{ _pwdClear(); CUR_PWD=''; showLock(); }
     });
   }
 })();
@@ -1581,6 +1593,131 @@ function exportReportsCSV(){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function showReports(){ switchTab('reports'); }
+
+/* ---- Full fields (scheme B): load per-vessel encrypted .enc on demand ---- */
+var FULL_CACHE = {};   // file key -> decrypted payload (session memory)
+var FULL_OPEN = {};    // report id -> expanded?
+var FULL_MANIFEST = null, FULL_MF_PROMISE = null, FULL_CURRENT_KEY = null;
+var FIELD_STAGE_ORDER = ['', 'POB', 'FWE', 'ANCHOR AWEIGH', 'DROP ANCHOR', 'SAILING'];
+function _normKey(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function rpSelectedVessel(){
+  return (document.getElementById('rpVessel')||{}).value||'';
+}
+// Match the selected vessel (or its code) to a manifest file key via normalized name.
+function findFullKey(vesselName){
+  if(!FULL_MANIFEST) return null;
+  var want=_normKey(vesselName), M=FULL_MANIFEST.vessels||{};
+  // 1) exact normalized vessel name
+  for(var k in M){ if(_normKey(M[k].v)===want) return k; }
+  // 2) normalized file key equals vessel name (e.g. "asr")
+  for(var k2 in M){ if(_normKey(k2)===want) return k2; }
+  // 3) code from history matches a file key
+  var H=(DATA&&DATA.history)||[];
+  for(var i=0;i<H.length;i++){
+    if(H[i].v===vesselName && H[i].c){
+      var c=String(H[i].c).toUpperCase();
+      for(var k3 in M){ if(k3.toUpperCase()===c) return k3; }
+    }
+  }
+  return null;
+}
+function loadManifest(){
+  if(FULL_MANIFEST) return Promise.resolve(FULL_MANIFEST);
+  if(FULL_MF_PROMISE) return FULL_MF_PROMISE;
+  FULL_MF_PROMISE=fetch('report_fields/manifest.json').then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status); return r.json();
+  }).then(function(m){ FULL_MANIFEST=m; return m; });
+  return FULL_MF_PROMISE;
+}
+function loadFullFields(){
+  var vessel=rpSelectedVessel();
+  var info=document.getElementById('rpFullInfo');
+  var wrap=document.getElementById('rpFullWrap');
+  if(!vessel){
+    if(info) info.textContent='Please select a vessel first.';
+    if(wrap) wrap.style.display='block';
+    return;
+  }
+  if(wrap) wrap.style.display='block';
+  if(info) info.textContent='Looking up fields for '+vessel+' ...';
+  loadManifest().then(function(){
+    var key=findFullKey(vessel);
+    if(!key){
+      if(info) info.textContent='No field data for '+vessel+' (no reports received from this vessel).';
+      return;
+    }
+    if(info) info.textContent='Loading all fields for '+vessel+' ('+key+') ...';
+    function renderFrom(d){ FULL_CACHE[key]=d; FULL_CURRENT_KEY=key; renderFullFields(d); }
+    if(FULL_CACHE[key]){ renderFrom(FULL_CACHE[key]); return; }
+    return fetch('report_fields/'+encodeURIComponent(key)+'.enc').then(function(r){
+      if(!r.ok) throw new Error('HTTP '+r.status); return r.text();
+    }).then(function(enc){
+      if(!CUR_PWD) throw new Error('no password');
+      return decryptEncText(enc.trim(),CUR_PWD);
+    }).then(function(d){
+      if(!d || !d.reports) throw new Error('decrypt failed');
+      renderFrom(d);
+    });
+  }).catch(function(e){
+    if(info) info.textContent='Cannot load fields ('+(e&&e.message||e)+'). Open from the GitHub Pages URL (not a local file), then retry.';
+  });
+}
+function _stageRank(s){ var i=FIELD_STAGE_ORDER.indexOf(s||''); return i<0?99:i; }
+function renderFullFields(d){
+  var body=document.getElementById('rpFullBody');
+  var info=document.getElementById('rpFullInfo');
+  if(!body) return;
+  var from=document.getElementById('rpFrom').value||'', to=document.getElementById('rpTo').value||'';
+  var ty=(document.getElementById('rpType').value||'');
+  var want=(ty==='__EMPTY__'?'':ty);
+  var reps=(d.reports||[]).filter(function(r){
+    var day=(r.rt||'').slice(0,10);
+    if(from && day<from) return false;
+    if(to && day>to) return false;
+    if(ty && (r.ty||'')!==want) return false;
+    return true;
+  });
+  if(info) info.textContent=d.vessel+' ('+d.code+') — '+reps.length+' report(s) with all fields · updated '+(d.updated||'');
+  if(!reps.length){ body.innerHTML='<p style="padding:12px;color:#8a99ab">No reports match the current filters.</p>'; return; }
+  var h='';
+  reps.forEach(function(r){
+    var key=r.id;
+    var open=!!FULL_OPEN[key];
+    var fl=r.fl||[];
+    h+='<div style="border:1px solid #2a3b50;border-radius:8px;margin-bottom:8px;background:#101b28">'
+      + '<div onclick="toggleFullReport(\''+escAttr(key)+'\')" style="cursor:pointer;padding:8px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'
+      + '<span style="color:#7fb0d8">'+(open?'&#9660;':'&#9654;')+'</span>'
+      + '<span class="n" style="color:#cfe0f0">'+escAttr(r.rt||'')+'</span>'
+      + '<span class="rp-type '+escAttr(r.ty||'')+'">'+escAttr(r.ty||'—')+'</span>'
+      + '<span style="color:#8a99ab;font-size:12px">'+fl.length+' fields</span>'
+      + '<span style="color:#6f8296;font-size:12px">'+escAttr((r.su||'').slice(0,60))+'</span>'
+      + '</div>';
+    if(open){
+      h+='<div style="padding:0 10px 10px"><table class="trendtbl rp"><thead><tr>'
+        + '<th>Field</th><th>Value</th><th>Stage</th><th>Original label</th><th>Unit</th></tr></thead><tbody>';
+      var sorted=fl.slice().sort(function(a,b){
+        var sa=_stageRank(a[2]), sb=_stageRank(b[2]);
+        if(sa!==sb) return sa-sb;
+        return String(a[0]).localeCompare(String(b[0]));
+      });
+      sorted.forEach(function(f){
+        var st=f[2]||'';
+        h+='<tr><td class="vessel">'+escAttr(f[0]||'')+'</td>'
+          + '<td class="n">'+escAttr(String(f[1]))+'</td>'
+          + '<td>'+(st?'<span class="rp-type">'+escAttr(st)+'</span>':'<span class="vd-empty">—</span>')+'</td>'
+          + '<td style="color:#8a99ab">'+escAttr(f[3]||'')+'</td>'
+          + '<td>'+escAttr(f[4]||'')+'</td></tr>';
+      });
+      h+='</tbody></table></div>';
+    }
+    h+='</div>';
+  });
+  body.innerHTML=h;
+}
+function toggleFullReport(id){
+  FULL_OPEN[id]=!FULL_OPEN[id];
+  if(FULL_CURRENT_KEY && FULL_CACHE[FULL_CURRENT_KEY]) renderFullFields(FULL_CACHE[FULL_CURRENT_KEY]);
+}
 
 /* ================= Voyage (航次油耗) view ================= */
 /* ---- rotation 展开状态(按 vessel|voy|start 唯一键) ---- */
