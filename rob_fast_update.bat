@@ -96,7 +96,7 @@ if errorlevel 1 echo [WARN] report_db_core failed, ROB continues >> %LOG%
 REM ---- [4/4] safe push ----
 echo [4/4] safe commit and push ... >> %LOG%
 set CLAW_LOCK_OWNER=rob_fast
-"%PYEXE%" git_safe_push.py -m "ROB fast update %date%" >> %LOG% 2>&1
+"%PYEXE%" git_safe_push.py -m "ROB fast update %date%" report_fields/ >> %LOG% 2>&1
 if errorlevel 1 (
     echo [ERROR] git_safe_push failed >> %LOG%
     "%PYEXE%" git_op_lock.py release --owner rob_fast >> %LOG% 2>&1
