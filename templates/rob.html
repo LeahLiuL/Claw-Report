@@ -175,6 +175,18 @@ function _loadXlsx(cb) {
   .vd-sub th { background:#e8eff6; color:#1F4E79; }
   .vd-sub td { padding:5px 8px; }
   .vd-sub .vd-hi { background:#f0f7ff; font-weight:600; }
+  /* ---- Report Explorer tab ---- */
+  .rp-wrap { overflow-x:auto; }
+  .trendtbl.rp { min-width:1180px; font-size:11.5px; }
+  .trendtbl.rp td, .trendtbl.rp th { white-space:nowrap; padding:4px 7px; }
+  .trendtbl.rp td.n { font-variant-numeric:tabular-nums; }
+  .trendtbl.rp tr.cur { background:#fff8e6; }
+  .trendtbl.rp td.vessel { text-align:left; font-weight:600; color:#1F4E79; }
+  .rp-meta { font-size:12px; color:#5a6e82; margin:2px 0 10px; }
+  .rp-type { display:inline-block; padding:1px 6px; border-radius:9px; background:#e8eff6; color:#1F4E79; font-size:10px; font-weight:700; }
+  .rp-type.NOON { background:#e3f0ff; color:#1F4E79; }
+  .rp-type.BERTH { background:#e6f4ea; color:#2e8b57; }
+  .rp-type.SAILING { background:#fff1dc; color:#c77d00; }
   .dash-banner { margin: 0 28px 8px; padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; }
   .dash-banner.asof { background: #eaf2fa; border: 1px solid #bcd4ea; color: #1F4E79; }
   .dash-banner.range { background: #fff4e6; border: 1px solid #f0c987; color: #9a6700; }
@@ -207,7 +219,7 @@ function _loadXlsx(cb) {
   </div>
   <div class="tabs">
     <button class="tab-btn active" data-tab="viewDash" onclick="switchTab('viewDash',this)">&#128202; Dashboard</button>
-    <button class="tab-btn" data-tab="draft" onclick="switchTab('draft',this)">&#128674; Draft</button>
+    <button class="tab-btn" data-tab="reports" onclick="switchTab('reports',this)">&#128269; Report Explorer</button>
     <button class="tab-btn" data-tab="voyage" onclick="switchTab('voyage',this)">&#9973; Voyage</button>
     <button class="tab-btn" data-tab="tdr" onclick="switchTab('tdr',this)">&#9889; TCD vs Actual</button>
     <button class="tab-btn" data-tab="abstract" onclick="switchTab('abstract',this)">&#128203; Abstract Log</button>
@@ -244,27 +256,25 @@ function _loadXlsx(cb) {
   </div>
   </div><!-- /viewDash -->
 
-  <div id="draft" class="tab-content">
+  <div id="reports" class="tab-content">
     <div class="trendbar">
-      <span class="lbl">Sort by:</span>
-      <select id="draftSort" onchange="renderDraft()">
-        <option value="max" selected>Max Draft (deepest)</option>
-        <option value="vessel">Vessel Name</option>
-        <option value="aft">Aft Draft</option>
-        <option value="lane">Lane</option>
-      </select>
-      <span class="lbl">Show:</span>
-      <select id="draftShow" onchange="renderDraft()">
-        <option value="all" selected>All vessels</option>
-        <option value="has">Only with draft data</option>
-      </select>
+      <span class="lbl">Vessel:</span>
+      <select id="rpVessel" onchange="renderReports()" style="min-width:210px"><option value="">— Select vessel —</option></select>
+      <span class="lbl">Report:</span>
+      <select id="rpType" onchange="renderReports()"><option value="">All types</option></select>
+      <span class="lbl">From:</span><input type="date" id="rpFrom" onchange="renderReports()">
+      <span class="lbl">To:</span><input type="date" id="rpTo" onchange="renderReports()">
+      <button onclick="renderReports()">Apply</button>
+      <button onclick="exportReportsCSV()">&#8681; CSV</button>
+      <button onclick="clearReportFilters()">Reset</button>
       <button onclick="showTable()">&larr; Dashboard</button>
     </div>
     <div class="trendgrid">
       <div class="panel">
-        <h3>Max Draft per Vessel — current reading vs. historical max</h3>
-        <div class="panel-note">吃水 (Draft) captured automatically from Masters' Noon reports (前/中/后 = FWD/MID/AFT, in metres). <b>Cur</b> = latest report's draft; <b>Max</b> = deepest reading ever recorded (max of FWD/MID/AFT across all history) with the date it occurred. The <b>Max Draft</b> column is the vessel's limiting draft for port draft restrictions — watch it closely. Highlighted cells flag the all-time deepest reading per position.</div>
-        <div id="draftTable" style="max-height:560px;overflow:auto"></div>
+        <h3>Report Explorer — every captured field of every report</h3>
+        <div class="panel-note">选出<b>船只 + 报告类型 + 时间段</b>，列出该船在该区间的每一条报告的<b>全部原始字段</b>（payload 里能拿到的都在这里）：报告时间、船名/代码/lane、报告类型，以及 LSFO / HSFO / MGO / ULSFO / Ballast / Fresh Water ROB、航速 Speed、来源标记 Source、精确时间戳。默认按时间<b>倒序</b>（最新在上）。<b>rt</b> 为报告发出时间，<b>t</b> 为解析出的报告时间，<b>Source(f)</b>=1 表示邮件正文/附件抓取。</div>
+        <div class="rp-meta" id="rpMeta"></div>
+        <div class="rp-wrap"><div id="rpTable" style="max-height:600px;overflow:auto"></div></div>
       </div>
     </div>
   </div>
@@ -1100,8 +1110,8 @@ function renderAbSum(d, v, body){
   body.innerHTML = h;
 }
 /* ---- 视图切换 (Tabs, 对齐 Daily Movement) ----
-   视图 = Dashboard(主表) / Trend / Draft / Voyage, 由 .tab-content.active 控制;
-   旧函数 showTable/showTrend/showDraft/showVoyage 保留为兼容包装,
+   视图 = Dashboard(主表) / Report Explorer / Voyage / TCD vs Actual / Abstract Log / Vessel Daily, 由 .tab-content.active 控制;
+   旧函数 showTable/showTrend/showReports/showVoyage 保留为兼容包装,
    面板内部的 "Back to Table" 按钮仍可正常工作并同步 tab 高亮。 */
 function switchTab(id, btn) {
   // 离开当前视图前先记下滚动位置; 隐藏元素后 scrollTop 会被浏览器清零
@@ -1115,7 +1125,7 @@ function switchTab(id, btn) {
   if (btn) btn.classList.add('active');
   // 已渲染过的视图直接显示, 不重绘 —— 保留筛选条件、展开行和表格位置
   if (!_rendered[id]) {
-    if (id === 'draft') renderDraft();
+    if (id === 'reports') renderReports();
     else if (id === 'voyage') {
       // 自选时间段默认近 30 天
       var fEl = document.getElementById('perFrom'), tEl = document.getElementById('perTo');
@@ -1208,7 +1218,6 @@ function dailyExpandAll(on){
 }
 function showTable() { switchTab('viewDash'); }
 function showTrend() { switchTab('viewDash'); }  // Trend tab removed; keep wrapper for compatibility
-function showDraft() { switchTab('draft'); }
 function showVoyage() { switchTab('voyage'); }
 function initTrend() {
   buildVesselDrop();
@@ -1466,56 +1475,112 @@ function renderIntegrity(recs) {
   document.getElementById('trendIntegrity').innerHTML = h;
 }
 
-/* ================= Draft (吃水) view ================= */
-function renderDraft() {
-  if (!DATA) return;
-  var sortBy = document.getElementById('draftSort').value;
-  var show = document.getElementById('draftShow').value;
-  var rows = activeVessels().map(function(v) {
-    var dm = (DATA.draft_max && DATA.draft_max[v.vessel]) || {};
-    return {
-      vessel: v.vessel, code: v.code, lane: v.lane, pic: v.pic,
-      cur_fwd: v.draft_fwd, cur_mid: v.draft_mid, cur_aft: v.draft_aft,
-      max_fwd: dm.fwd, max_mid: dm.mid, max_aft: dm.aft,
-      max: dm.max, max_date: dm.max_date || '',
-      hasData: (v.draft_fwd != null || v.draft_mid != null || v.draft_aft != null || dm.max != null)
-    };
-  });
-  if (show === 'has') rows = rows.filter(function(r) { return r.hasData; });
-  rows.sort(function(a, b) {
-    if (sortBy === 'vessel') return a.vessel.localeCompare(b.vessel);
-    if (sortBy === 'lane') return a.lane.localeCompare(b.lane) || a.vessel.localeCompare(b.vessel);
-    if (sortBy === 'aft') {
-      var x = a.max_aft == null ? -1 : a.max_aft, y = b.max_aft == null ? -1 : b.max_aft;
-      return y - x;
-    }
-    var x = a.max == null ? -1 : a.max, y = b.max == null ? -1 : b.max;  // default: max draft desc
-    return y - x;
-  });
-  var h = '<table class="trendtbl"><tr>'
-    + '<th>Vessel</th><th>Code</th><th>Lane</th><th>PIC</th>'
-    + '<th title="Latest report FWD draft (m)">Cur FWD</th>'
-    + '<th title="Latest report MID draft (m)">Cur MID</th>'
-    + '<th title="Latest report AFT draft (m)">Cur AFT</th>'
-    + '<th title="Historical max FWD draft (m)">Max FWD</th>'
-    + '<th title="Historical max MID draft (m)">Max MID</th>'
-    + '<th title="Historical max AFT draft (m)">Max AFT</th>'
-    + '<th title="Deepest draft ever recorded (max of FWD/MID/AFT)">Max Draft</th>'
-    + '<th title="Date the max draft occurred">Max Date</th>'
-    + '</tr>';
-  rows.forEach(function(r) {
-    function cell(val, isMax) {
-      var cls = 'n' + (isMax ? ' maxcell' : '');
-      return '<td class="' + cls + '">' + fmt(val) + '</td>';
-    }
-    h += '<tr><td>' + r.vessel + '</td><td>' + r.code + '</td><td>' + r.lane + '</td><td>' + r.pic + '</td>'
-       + cell(r.cur_fwd, false) + cell(r.cur_mid, false) + cell(r.cur_aft, false)
-       + cell(r.max_fwd, r.max_fwd === r.max) + cell(r.max_mid, r.max_mid === r.max) + cell(r.max_aft, r.max_aft === r.max)
-       + '<td class="n maxcell' + ((r.max != null) ? ' hot' : '') + '">' + fmt(r.max) + '</td>'
-       + '<td>' + r.max_date + '</td></tr>';
-  });
-  document.getElementById('draftTable').innerHTML = h || '<p>No draft data.</p>';
+/* ================= Report Explorer (所有报告的全部字段) ================= */
+function rpNum(v, dec){
+  if(v===null||v===undefined||v==='') return '<span class="vd-empty">—</span>';
+  var n=parseFloat(v); if(isNaN(n)) return escAttr(String(v));
+  return n.toFixed(dec===undefined?2:dec);
 }
+function buildReportFilters(){
+  var vsel=document.getElementById('rpVessel'), tsel=document.getElementById('rpType');
+  if(!vsel||vsel.dataset.built==='1') return;
+  vsel.dataset.built='1';
+  var H=(DATA&&DATA.history)||[], vmap={}, tset={};
+  H.forEach(function(r){
+    if(r.v){ var c=r.c||''; vmap[r.v]=vmap[r.v]||{}; if(c) vmap[r.v][c]=(vmap[r.v][c]||0)+1; }
+    var ty=(r.rtype||'').trim(); tset[ty]=(tset[ty]||0)+1;
+  });
+  Object.keys(vmap).sort(function(a,b){return a.localeCompare(b);}).forEach(function(v){
+    var codes=Object.keys(vmap[v]).sort();
+    var o=document.createElement('option'); o.value=v;
+    o.textContent=v+(codes.length?' ('+codes.join('/')+')':'');
+    vsel.appendChild(o);
+  });
+  Object.keys(tset).sort(function(a,b){
+    if(!a) return 1; if(!b) return -1; return a.localeCompare(b);
+  }).forEach(function(ty){
+    var o=document.createElement('option'); o.value=ty||'__EMPTY__';
+    o.textContent=(ty||'(unclassified)')+' ('+tset[ty]+')';
+    tsel.appendChild(o);
+  });
+}
+function rpFiltered(){
+  var H=(DATA&&DATA.history)||[];
+  var v=document.getElementById('rpVessel').value||'';
+  var ty=document.getElementById('rpType').value||'';
+  var from=document.getElementById('rpFrom').value||'', to=document.getElementById('rpTo').value||'';
+  var wantType=(ty==='__EMPTY__'?'':ty);
+  var out=H.filter(function(r){
+    if(v && r.v!==v) return false;
+    if(ty && (r.rtype||'').trim()!==wantType) return false;
+    var d=(r.rt||r.t||'').slice(0,10);
+    if(from && d<from) return false;
+    if(to && d>to) return false;
+    return true;
+  });
+  out.sort(function(a,b){ var x=a.rt||a.t||'', y=b.rt||b.t||''; return x<y?1:(x>y?-1:0); });
+  return out;
+}
+function renderReports(){
+  if(!DATA) return;
+  buildReportFilters();
+  var box=document.getElementById('rpTable'); if(!box) return;
+  var sc=box.scrollTop;
+  var allRows=rpFiltered(), shown=allRows;
+  var noVessel=!(document.getElementById('rpVessel').value||'');
+  var CAP=300;   // 未选船时只画最近 300 行, 避免一次渲染 2 万行卡顿; 选定船只后显示全量; CSV 导出始终全量
+  var capped=false;
+  if(noVessel && allRows.length>CAP){ shown=allRows.slice(0,CAP); capped=true; }
+  var rows=shown;
+  var meta=document.getElementById('rpMeta');
+  if(meta){
+    meta.textContent=allRows.length+' report(s)'+(allRows.length?' · '+(allRows[allRows.length-1].t||'').slice(0,10)+' → '+(allRows[0].t||'').slice(0,10):'')
+      +(capped?' — showing latest '+CAP+', narrow filters or export CSV for all':'');
+  }
+  var h='<table class="trendtbl rp"><thead><tr>'+
+    '<th>Report Time (rt)</th><th>Vessel</th><th>Code</th><th>Lane</th><th>Type</th>'+
+    '<th>LSFO</th><th>HSFO</th><th>MGO</th><th>ULSFO</th><th>Ballast</th><th>Fresh Wtr</th>'+
+    '<th>Speed</th><th>Source(f)</th><th>Parsed (t)</th></tr></thead><tbody>';
+  rows.forEach(function(r){
+    var ty=r.rtype||'';
+    h+='<tr>'+
+      '<td class="n" title="'+escAttr(r.rt||'')+'">'+(r.rt||'')+'</td>'+
+      '<td class="vessel">'+escAttr(r.v||'')+'</td>'+
+      '<td>'+escAttr(r.c||'')+'</td>'+
+      '<td>'+escAttr(r.l||'')+'</td>'+
+      '<td>'+(ty?'<span class="rp-type '+escAttr(ty)+'">'+escAttr(ty)+'</span>':'<span class="vd-empty">—</span>')+'</td>'+
+      '<td class="n">'+rpNum(r.ls)+'</td><td class="n">'+rpNum(r.hs)+'</td>'+
+      '<td class="n">'+rpNum(r.mg)+'</td><td class="n">'+rpNum(r.us)+'</td>'+
+      '<td class="n">'+rpNum(r.bw,1)+'</td><td class="n">'+rpNum(r.fw,1)+'</td>'+
+      '<td class="n">'+rpNum(r.sp,1)+'</td>'+
+      '<td class="n">'+(r.f===null||r.f===undefined?'<span class="vd-empty">—</span>':r.f)+'</td>'+
+      '<td class="n" style="color:#8a99ab">'+(r.t||'')+'</td>'+
+      '</tr>';
+  });
+  h+='</tbody></table>';
+  box.innerHTML=h||'<p style="padding:14px;color:#8a99ab">No reports match. Select a vessel and filters.</p>';
+  box.scrollTop=sc;
+}
+function clearReportFilters(){
+  ['rpVessel','rpType','rpFrom','rpTo'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  renderReports();
+}
+function exportReportsCSV(){
+  var rows=rpFiltered();
+  if(!rows.length){ alert('No reports to export.'); return; }
+  var cols=[['rt','Report Time'],['v','Vessel'],['c','Code'],['l','Lane'],['rtype','Type'],
+    ['ls','LSFO'],['hs','HSFO'],['mg','MGO'],['us','ULSFO'],['bw','Ballast'],['fw','Fresh Water'],
+    ['sp','Speed'],['f','Source'],['t','Parsed Time']];
+  function q(x){ return '"'+String(x===null||x===undefined?'':x).replace(/"/g,'""')+'"'; }
+  var lines=[cols.map(function(c){return q(c[1]);}).join(',')];
+  rows.forEach(function(r){ lines.push(cols.map(function(c){return q(r[c[0]]);}).join(',')); });
+  var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  var vv=(document.getElementById('rpVessel').value||'all').replace(/[^\w\-]+/g,'_');
+  a.download='reports_'+vv+'_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function showReports(){ switchTab('reports'); }
 
 /* ================= Voyage (航次油耗) view ================= */
 /* ---- rotation 展开状态(按 vessel|voy|start 唯一键) ---- */
