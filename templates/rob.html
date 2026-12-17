@@ -1603,23 +1603,26 @@ function _normKey(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''
 function rpSelectedVessel(){
   return (document.getElementById('rpVessel')||{}).value||'';
 }
-// Match the selected vessel (or its code) to a manifest file key via normalized name.
-function findFullKey(vesselName){
-  if(!FULL_MANIFEST) return null;
-  var want=_normKey(vesselName), M=FULL_MANIFEST.vessels||{};
-  // 1) exact normalized vessel name
-  for(var k in M){ if(_normKey(M[k].v)===want) return k; }
-  // 2) normalized file key equals vessel name (e.g. "asr")
-  for(var k2 in M){ if(_normKey(k2)===want) return k2; }
-  // 3) code from history matches a file key
+// Match the selected vessel to ALL manifest file keys whose vessel name is the
+// same ship (a vessel can have multiple codes over time, e.g. FUYU + fuyu).
+// Merging every match is what makes "all fields of all reports" complete.
+function findFullKeys(vesselName){
+  if(!FULL_MANIFEST) return [];
+  var want=_normKey(vesselName), M=FULL_MANIFEST.vessels||{}, found=[];
+  function add(k){ if(k && found.indexOf(k)<0) found.push(k); }
+  // 1) any entry whose vessel name normalizes to the same ship
+  for(var k in M){ if(_normKey(M[k].v)===want) add(k); }
+  // 2) file key itself normalizes to the same name (e.g. "asr", "fuyu")
+  for(var k2 in M){ if(_normKey(k2)===want) add(k2); }
+  // 3) codes from history for this vessel
   var H=(DATA&&DATA.history)||[];
   for(var i=0;i<H.length;i++){
     if(H[i].v===vesselName && H[i].c){
       var c=String(H[i].c).toUpperCase();
-      for(var k3 in M){ if(k3.toUpperCase()===c) return k3; }
+      for(var k3 in M){ if(k3.toUpperCase()===c) add(k3); }
     }
   }
-  return null;
+  return found;
 }
 function loadManifest(){
   if(FULL_MANIFEST) return Promise.resolve(FULL_MANIFEST);
@@ -1641,22 +1644,37 @@ function loadFullFields(){
   if(wrap) wrap.style.display='block';
   if(info) info.textContent='Looking up fields for '+vessel+' ...';
   loadManifest().then(function(){
-    var key=findFullKey(vessel);
-    if(!key){
+    var keys=findFullKeys(vessel);
+    if(!keys.length){
       if(info) info.textContent='No field data for '+vessel+' (no reports received from this vessel).';
       return;
     }
-    if(info) info.textContent='Loading all fields for '+vessel+' ('+key+') ...';
-    function renderFrom(d){ FULL_CACHE[key]=d; FULL_CURRENT_KEY=key; renderFullFields(d); }
-    if(FULL_CACHE[key]){ renderFrom(FULL_CACHE[key]); return; }
-    return fetch('report_fields/'+encodeURIComponent(key)+'.enc').then(function(r){
-      if(!r.ok) throw new Error('HTTP '+r.status); return r.text();
-    }).then(function(enc){
-      if(!CUR_PWD) throw new Error('no password');
-      return decryptEncText(enc.trim(),CUR_PWD);
-    }).then(function(d){
-      if(!d || !d.reports) throw new Error('decrypt failed');
-      renderFrom(d);
+    var ck=_normKey(vessel);   // cache key = normalized vessel name
+    function renderFrom(d){ FULL_CACHE[ck]=d; FULL_CURRENT_KEY=ck; renderFullFields(d); }
+    if(FULL_CACHE[ck]){ renderFrom(FULL_CACHE[ck]); return; }
+    if(info) info.textContent='Loading all fields for '+vessel+' ('+keys.length+' file(s)) ...';
+    if(!CUR_PWD) throw new Error('no password');
+    return Promise.all(keys.map(function(key){
+      if(FULL_CACHE[key]) return Promise.resolve(FULL_CACHE[key]);
+      return fetch('report_fields/'+encodeURIComponent(key)+'.enc').then(function(r){
+        if(!r.ok) throw new Error('HTTP '+r.status+' for '+key); return r.text();
+      }).then(function(enc){ return decryptEncText(enc.trim(),CUR_PWD); }).then(function(d){
+        if(!d || !d.reports) throw new Error('decrypt failed for '+key);
+        FULL_CACHE[key]=d; return d;
+      });
+    })).then(function(docs){
+      // merge all reports across codes, de-dup by (id+rt), newest first
+      var seen={}, merged=[];
+      docs.forEach(function(d){
+        (d.reports||[]).forEach(function(r){
+          var u=(r.id||'')+'|'+(r.rt||'');
+          if(seen[u]) return; seen[u]=1; merged.push(r);
+        });
+      });
+      merged.sort(function(a,b){ var x=a.rt||'',y=b.rt||''; return x<y?1:(x>y?-1:0); });
+      var total=merged.reduce(function(s,r){ return s+((r.fl||[]).length); },0);
+      renderFrom({code:keys.join('/'), vessel:docs[0].vessel||vessel,
+                  count:merged.length, updated:docs[0].updated||'', reports:merged});
     });
   }).catch(function(e){
     if(info) info.textContent='Cannot load fields ('+(e&&e.message||e)+'). Open from the GitHub Pages URL (not a local file), then retry.';
