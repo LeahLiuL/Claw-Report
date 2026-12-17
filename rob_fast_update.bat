@@ -85,6 +85,14 @@ echo [3/4d] abstract_core ... >> %LOG%
 call "%~dp0abstract_core.bat" >> %LOG% 2>&1
 if errorlevel 1 echo [WARN] abstract_core failed, ROB continues >> %LOG%
 
+REM ---- [3/4e] full-field report DB core (local only, no GitHub upload) ----
+REM  Incremental collect+parse of ALL fields from every report xlsx into
+REM  rob_data/reports.db. The 180MB DB is NEVER uploaded daily. Failure
+REM  here never blocks ROB. See rob_data\report_db_daily.log
+echo [3/4e] report_db_core ... >> %LOG%
+call "%~dp0report_db_core.bat" >> %LOG% 2>&1
+if errorlevel 1 echo [WARN] report_db_core failed, ROB continues >> %LOG%
+
 REM ---- [4/4] safe push ----
 echo [4/4] safe commit and push ... >> %LOG%
 set CLAW_LOCK_OWNER=rob_fast

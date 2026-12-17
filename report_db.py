@@ -32,7 +32,7 @@ import hashlib
 import tempfile
 import argparse
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 
 sys.stdout.reconfigure(encoding="utf-8")
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -485,10 +485,19 @@ if __name__ == "__main__":
     ap.add_argument("--stats", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--force", action="store_true")
-    ap.add_argument("--since", default=SINCE)
+    ap.add_argument("--since", default=None)
+    ap.add_argument("--days", type=int, default=None,
+                    help="lookback window in days for --collect (overrides --since)")
     a = ap.parse_args()
     if a.collect:
-        collect(a.limit, a.since)
+        since = a.since or SINCE
+        if a.days is not None:
+            # Outlook Restrict wants 'MM/DD/YYYY HH:MM AM/PM'. Hard-code the
+            # AM/PM token instead of strftime %p (locale on CN Windows can emit
+            # Chinese 上午/下午, which Restrict does not parse).
+            d = datetime.now() - timedelta(days=a.days)
+            since = "%02d/%02d/%04d 12:00 AM" % (d.month, d.day, d.year)
+        collect(a.limit, since)
     elif a.parse:
         parse_all(a.force, a.limit)
     elif a.stats:
