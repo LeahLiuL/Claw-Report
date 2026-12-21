@@ -15,7 +15,7 @@ gen_html.py  —  CUL Daily Movement HTML Generator
     python gen_html.py --out "P:/path/to/output/cul_daily_movement.html"
 """
 
-import openpyxl, json, re, sys, os, argparse, glob
+import openpyxl, json, re, sys, os, argparse, glob, io, urllib.request, base64, hashlib
 from datetime import datetime, date, timedelta
 
 
@@ -83,6 +83,13 @@ SUMMARY_COLUMNS = [
     ('etdDelay',   'ETD Delay',        True),
     ('remark',     'Remark',           True),
     ('pic',        'PIC',              True),
+    ('loadVoy',     'Load Voy',            True),
+    ('loadF20',     "20'F",                True),
+    ('loadE20',     "20'E",                True),
+    ('loadF40',     "40'F",                True),
+    ('loadE40',     "40'E",                True),
+    ('loadTeu',     'TEU',                 True),
+    ('voyFuel',     'Prev Voy Fuel',       True),
 ]
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -3193,6 +3200,7 @@ function initSummary(){
   renderSummary();
 }
 
+const SUMMARY_NUM_COLS = new Set(['loadF20','loadE20','loadF40','loadE40','loadTeu']);
 function getFilteredSummary(){
   const q=document.getElementById('searchBox').value.toLowerCase();
   const selRoute = getFilterSelected('route', '1');
@@ -3219,7 +3227,11 @@ function getFilteredSummary(){
         // eta/etb/etd 显示值只有 'MM/DD HH:MM'（无年份），排序改用带年份+时分的 *Sort 键
         const sk = TIME_SORT_KEY[colDef.key];
         const pick = sk ? (r=>r[sk]||r[colDef.key]||'') : (r=>r[colDef.key]||'');
-        data.sort((a,b)=>pick(a).localeCompare(pick(b))*summarySortDir);
+        if(SUMMARY_NUM_COLS.has(colDef.key)){
+          data.sort((a,b)=>((parseFloat(pick(a))||0)-(parseFloat(pick(b))||0))*summarySortDir);
+        } else {
+          data.sort((a,b)=>pick(a).localeCompare(pick(b))*summarySortDir);
+        }
       }
     }
   } else {
@@ -3291,6 +3303,9 @@ function renderSummary(){
       if(col.key==='portStay')  return '<td class="td-center">'+v+'</td>';
       if(col.key==='etaDelay')  return '<td class="td-center">'+delayTag(v)+'</td>';
       if(col.key==='etdDelay')  return '<td class="td-center">'+delayTag(v)+'</td>';
+      if(col.key==='loadVoy')  return '<td class="td-center td-mono" style="color:#1F4E79;font-weight:600" title="\u4e0a\u4e00\u4e2a\u5df2\u5b8c\u6210\u65b9\u5411\u6bb5\u7684\u88c5\u8f7d">'+v+'</td>';
+      if(SUMMARY_NUM_COLS.has(col.key)) return '<td class="td-center td-mono">'+(v===''?'&mdash;':v)+'</td>';
+      if(col.key==='voyFuel') return '<td class="td-center" style="white-space:nowrap'+(String(v).indexOf('\u672a\u5b8c\u6210')>=0?';color:#8a9bb0':'')+'">'+v+'</td>';
       if(col.key==='remark')    return '<td class="remark-cell'+(String(v).toLowerCase()==='port congestion'?' congestion-note':'')+'">'+v+'</td>';
       return '<td>'+v+'</td>';
     });
@@ -3593,7 +3608,7 @@ function exportSummaryExcel(wb){
       if(col.key==='remark') row.push({v:v,s:rS});
       else if(col.key==='vessel') row.push({v:v,s:bS});
       else if(col.key==='etaDelay'||col.key==='etdDelay') row.push({v:v,s:ds(v)});
-      else if(['route','port','voy','eta','etb','etd','portStay','proforma','ltmEta','ltmEtd','wait','date','run','fspDistance','speed','manIn'].includes(col.key)) row.push({v:v,s:cS});
+      else if(['route','port','voy','eta','etb','etd','portStay','proforma','ltmEta','ltmEtd','wait','date','run','fspDistance','speed','manIn','loadVoy','loadF20','loadE20','loadF40','loadE40','loadTeu','voyFuel'].includes(col.key)) row.push({v:v,s:cS});
       else row.push({v:v,s:nS});
     });
     sheetData.push(row);
@@ -7419,6 +7434,172 @@ if(loginRememberOk()){
 </html>"""
 
 # ── Main ──────────────────────────────────────────────────────────────────
+# ── Summary 附加列: 上一方向段装载 + 上一完整航次油耗 ─────────────────────
+# 数据源(每日生成时在线拉取; 失败则复用上一版 HTML 里的值, 绝不清空列):
+#  * 装载: Schedule-Simulation/shipping_data/bi_vessel_departure.csv
+#          方向段 = 船代码 + 航次号(含 W/E/S/N 方向字母); 段内各港 load 相加
+#          (含国内最后一港, 即"国内最后一港出去"时的累计出口装载量)。
+#          展示当前方向段的【上一个已完成且有装载】方向段(当前 bound 尚未跑完)。
+#  * 油耗: Claw-Report/rob_oil_report.html (AES 加密页, 解密后取 DATA.voyages)
+#          取航次号小于当前航次、status=completed、有 end 且有油耗数据的最近一个,
+#          总油耗 = LSFO+HSFO+MGO+ULSFO (MT)。没有则 "航次未完成"。
+SUMMARY_EXTRA_KEYS = ('loadVoy','loadF20','loadE20','loadF40','loadE40','loadTeu','voyFuel')
+BI_CSV_URL   = 'https://leahliul.github.io/Schedule-Simulation/shipping_data/bi_vessel_departure.csv'
+FUEL_HTML_URL = 'https://leahliul.github.io/Claw-Report/rob_oil_report.html'
+FUEL_PASSWORD = 'CUL1234'   # 与 rob_refresh.py 一致(公开仓库中的网页解锁密码)
+
+
+def _http_get(url, timeout=45):
+    import urllib.request
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode('utf-8', errors='ignore')
+
+
+def _fuel_decrypt(enc):
+    import base64, hashlib
+    from Crypto.Cipher import AES
+    raw = base64.b64decode(enc)
+    if raw[:8] != b'Salted__':
+        raise ValueError('not CryptoJS format')
+    salt, ct = raw[8:16], raw[16:]
+    d, prev = b'', b''
+    while len(d) < 48:
+        prev = hashlib.md5(prev + FUEL_PASSWORD.encode() + salt).digest()
+        d += prev
+    pt = AES.new(d[:32], AES.MODE_CBC, d[32:48]).decrypt(ct)
+    return json.loads(pt[:-pt[-1]].decode('utf-8'))
+
+
+def _extra_num(v):
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _voy_num(v):
+    m = re.match(r'^(\d{3,})', str(v or '').strip())
+    return int(m.group(1)) if m else None
+
+
+def _compute_summary_extra(vessels, today_str):
+    import csv
+    from collections import defaultdict
+    stamp = today_str.replace('-', '')
+    csv_text = _http_get(BI_CSV_URL + '?v=' + stamp)
+    rows = list(csv.DictReader(io.StringIO(csv_text.lstrip('\ufeff'))))
+    PV = re.compile(r'^([A-Z0-9]{4})([0-9]{3,4}[A-Z]?)$')
+    LF = {'loadF20': 'load_full_20gp', 'loadE20': 'load_empty_20gp',
+          'loadF40': 'load_full_40hc', 'loadE40': 'load_empty_40hc'}
+    segs = defaultdict(dict)   # (code, voy) -> {(vv, port): rec}  (同航次同港 keep last)
+    for r in rows:
+        m = PV.match(str(r.get('vessel_voyage') or '').strip().upper())
+        if not m:
+            continue
+        code, voy = m.group(1), m.group(2)
+        port = str(r.get('terminal') or '').strip().upper()[:5]
+        dep = (r.get('departure') or '')[:16] or (r.get('berth') or '')[:16]
+        d = {k: _extra_num(r.get(v)) for k, v in LF.items()}
+        d['teu'] = d['loadF20'] + d['loadE20'] + 2 * (d['loadF40'] + d['loadE40'])
+        d['dep'] = dep
+        segs[(code, voy)][(code + voy, port)] = d
+    seg = {}
+    for k, d in segs.items():
+        g = list(d.values())
+        times = sorted(z['dep'] for z in g if z['dep'])
+        s = {f: sum(z[f] for z in g) for f in ('loadF20', 'loadE20', 'loadF40', 'loadE40', 'teu')}
+        s['t0'] = times[0] if times else '9999'
+        s['t1'] = times[-1] if times else ''
+        seg[k] = s
+    by_code = defaultdict(list)
+    for k, s in seg.items():
+        by_code[k[0]].append((k, s))
+    for c in by_code:
+        by_code[c].sort(key=lambda kv: kv[1]['t0'])
+
+    def prev_bound(code, voy):
+        lst = by_code.get(code, [])
+        idx = next((i for i, (k, s) in enumerate(lst) if k == (code, voy)), None)
+        if idx is None:
+            return None
+        for i in range(idx - 1, -1, -1):
+            k, s = lst[i]
+            if s['teu'] > 0 and s['t1'] and s['t1'][:10] <= today_str:
+                return k, s
+        return None
+
+    fuel_html = _http_get(FUEL_HTML_URL + '?v=' + stamp)
+    m = re.search(r'var ENC = "([^"]+)";', fuel_html)
+    if not m:
+        raise ValueError('ENC payload not found in fuel report')
+    obj = _fuel_decrypt(m.group(1))
+    by_ship = defaultdict(list)
+    for z in obj.get('voyages', []):
+        by_ship[str(z.get('code') or '').strip().upper()].append(z)
+    for c in by_ship:
+        by_ship[c].sort(key=lambda z: (_voy_num(z.get('voy')) or 0, z.get('start') or ''))
+
+    def prev_voy(code, voy):
+        vn = _voy_num(voy)
+        if vn is None:
+            return None
+        cand = [z for z in by_ship.get(code, [])
+                if (_voy_num(z.get('voy')) or 0) < vn
+                and z.get('status') == 'completed' and z.get('end')
+                and any(z.get(k) is not None for k in ('ls', 'hs', 'mg', 'us'))]
+        return cand[-1] if cand else None
+
+    out = {}
+    for v in vessels:
+        code = str(v.get('code') or '').strip().upper()
+        voy = str(v.get('voy') or '').strip().upper()
+        d = {}
+        pb = prev_bound(code, voy)
+        if pb:
+            k, s = pb
+            d['loadVoy'] = k[1]
+            for f in ('loadF20', 'loadE20', 'loadF40', 'loadE40'):
+                d[f] = str(int(round(s[f])))
+            d['loadTeu'] = str(int(round(s['teu'])))
+        pv = prev_voy(code, voy)
+        if pv:
+            tot = sum(_extra_num(pv.get(k)) for k in ('ls', 'hs', 'mg', 'us'))
+            d['voyFuel'] = '%s · %.1f MT' % (pv.get('voy'), tot)
+        else:
+            d['voyFuel'] = '航次未完成'
+        out[code] = d
+    return out
+
+
+def _fallback_extra(out_path):
+    """从上一版 HTML 的 TODAY_DATA.vessels 读回附加列, 避免网络/解密失败时清空。"""
+    try:
+        s = open(out_path, encoding='utf-8', errors='ignore').read()
+        i = s.find('const TODAY_DATA')
+        if i < 0:
+            return {}
+        st = s.find('{', i)
+        obj = json.JSONDecoder().raw_decode(s[st:])[0]
+        out = {}
+        for v in obj.get('vessels', []):
+            c = str(v.get('code') or '').strip().upper()
+            out[c] = {k: v[k] for k in SUMMARY_EXTRA_KEYS if k in v}
+        return out
+    except Exception:
+        return {}
+
+
+def resolve_summary_extra(out_path, vessels, today_str):
+    try:
+        d = _compute_summary_extra(vessels, today_str)
+        if d:
+            return d
+    except Exception as e:
+        print('  [EXTRA] fetch failed (%s) -- reusing previous values' % e,
+              file=sys.stderr, flush=True)
+    return _fallback_extra(out_path)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--excel', default=DEFAULT_EXCEL)
@@ -7436,6 +7617,9 @@ def main():
     print(f'Reading: {excel_path}')
     pic_map = load_pic_code_map()
     data = extract(excel_path, pic_map)
+    _extra = resolve_summary_extra(out_path, data['vessels'], data['date'])
+    for _v in data['vessels']:
+        _v.update(_extra.get(str(_v.get('code') or '').strip().upper(), {}))
     print(f'  -> {len(data["vessels"])} vessels (summary)')
     print(f'  -> {len(data["fullSchedule"])} schedule rows (full)')
     print(f'  -> date={data["date"]}')
