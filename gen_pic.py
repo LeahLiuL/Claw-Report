@@ -227,6 +227,8 @@ def read_src_meta(path, base_name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default=DEFAULT_SRC)
+    ap.add_argument("--src-next", default="", help="下一年船期目录(默认自动取 src 同级下一年, 如 2027)")
+    ap.add_argument("--no-next-year", action="store_true", help="关闭下一年目录扫描")
     ap.add_argument("--vessel", default=VESSEL_CSV)
     ap.add_argument("--pic", default=DEFAULT_PIC, help="已有PIC表(保留人工维护的代码/显示名/PIC)")
     args = ap.parse_args()
@@ -236,6 +238,22 @@ def main():
     print(f"  现有 PIC汇总 条目: {len(existing)} 条 -> {args.pic}")
 
     fleet = collect_vessel_folders(args.src)   # 含 "已下线船舶/" 子目录
+    if args.no_next_year:
+        next_dir = ""
+    elif args.src_next:
+        next_dir = args.src_next
+    else:
+        try:
+            _yr = int(os.path.basename(os.path.normpath(args.src))) + 1
+            next_dir = os.path.join(os.path.dirname(os.path.normpath(args.src)), str(_yr))
+        except ValueError:
+            next_dir = ""
+    if next_dir and os.path.isdir(next_dir):
+        _base_keys = {norm(b) for (_p, _f, b, _r) in fleet}
+        next_fleet = collect_vessel_folders(next_dir)
+        extra = [x for x in next_fleet if norm(x[2]) not in _base_keys]
+        print(f"  下一年目录 {next_dir}: 船目录 {len(next_fleet)} 个, 其中独有 {len(extra)} 个待纳入")
+        fleet = fleet + extra
     rows, scanned, new_cnt = [], set(), 0
     # 磁盘上实际存在的目录名 —— 认领改名前身时用它排除"旧目录还在"的行(那是两台船)
     disk_keys = {norm(b) for (_p, _f, b, _r) in fleet if b}

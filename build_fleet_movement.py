@@ -371,6 +371,40 @@ def collect_vessel_folders(src):
         best[key] = {"path": path, "folder": name, "base": base, "ret": ret, "xlsx": xlsx, "mt": mt}
     return [(best[k]["path"], best[k]["folder"], best[k]["base"], best[k]["ret"]) for k in order]
 
+def next_year_dir(src, year):
+    """由主源目录(如 .../2026)推导下一年目录(.../2027)。"""
+    return os.path.join(os.path.dirname(os.path.normpath(src)), str(year + 1))
+
+
+def row_biz_key(r):
+    """跨目录合并/去重键: 船港口 + ETA/ETB/ETD(含年份)。与 gen_html 的 Full Schedule 去重口径一致。
+    三个时间全空时不参与去重, 返回 None。"""
+    times = tuple(
+        r.get(k).isoformat(timespec="minutes") if isinstance(r.get(k), datetime) else
+        (str(r.get(k) or "").strip()[:16] or None)
+        for k in ("eta", "etb", "etd")
+    )
+    if not any(times):
+        return None
+    return (norm(r.get("port")),) + times
+
+
+def merge_year_rows(rows_base, rows_next, label=""):
+    """合并同年与下一年同一艘船的船期行: 重复键【下一年优先】。
+    输出顺序: 2026 独有行在前, 2027 行在后 —— 与 gen_html keep=last 的既有口径一致。"""
+    next_keys = set()
+    for r in rows_next:
+        k = row_biz_key(r)
+        if k is not None:
+            next_keys.add(k)
+    kept = [r for r in rows_base if row_biz_key(r) not in next_keys]
+    overridden = len(rows_base) - len(kept)
+    if overridden or rows_next:
+        print(f"  [跨年优先] {label}: 下一年覆盖重复 {overridden} 行, "
+              f"新增 {len(rows_next)} 行, 保留本年独有 {len(kept)} 行")
+    return kept + list(rows_next), overridden
+
+
 def _has_port_header(ws):
     """判断某 sheet 是否含 PORT 表头(即真正的船期数据表)。"""
     for r in range(1, min(ws.max_row, 200) + 1):
@@ -827,6 +861,8 @@ def main():
     ap.add_argument("--today", default=None, help="基准日 YYYY-MM-DD, 默认今天(用于选最近船期行)")
     ap.add_argument("--window", type=int, default=WINDOW_DAYS, help="兼容旧参数, 已被 --year 取代")
     ap.add_argument("--year", type=int, default=2026, help="起始年份(默认2026): 从该年1/1加载, 并包含下一年的跨年船期")
+    ap.add_argument("--src-next", default="", help="下一年船期目录(默认自动取 src 同级的 year+1, 如 2027)")
+    ap.add_argument("--no-next-year", action="store_true", help="关闭下一年目录扫描(仅读 --src)")
     ap.add_argument("--no-backup", action="store_true")
     args = ap.parse_args()
 
@@ -854,14 +890,24 @@ def main():
     if _pre:
         print(f"  [新航线] 载入历史记录 {_pre} 条")
 
-    print("=== 2/4 扫描当前船队(2026/ 含 已下线船舶/) ===")
+    print("=== 2/4 扫描当前船队(本年 + 下一年, 含 已下线船舶/) ===")
     fleet = collect_vessel_folders(args.src)   # [(path, folder, base, retired)]
+    next_dir = "" if args.no_next_year else (args.src_next or next_year_dir(args.src, args.year))
+    next_fleet = collect_vessel_folders(next_dir) if next_dir and os.path.isdir(next_dir) else []
+    next_by_key = {norm(b): (p, f, b, r) for (p, f, b, r) in next_fleet}
+    if next_dir:
+        print(f"  下一年目录: {next_dir} -> 船目录 {len(next_fleet)} 个"
+              + (" (不存在, 跳过)" if not os.path.isdir(next_dir) else ""))
+    # 下一年独有的船目录追加到船队末尾(2026 船在前, 保证同船重复时 2027 后出现、优先级更高)
+    _base_keys = {norm(b) for (_p, _f, b, _r) in fleet}
+    fleet_ext = list(fleet) + [x for x in next_fleet if norm(x[2]) not in _base_keys]
     ships = []   # {folder, route, code, display, rows, retired}
-    retired_cnt = sum(1 for _f in fleet if _f[3])
-    print(f"  扫描到船目录 {len(fleet)} 个 (在营 {len(fleet)-retired_cnt} / 已下线 {retired_cnt})")
+    retired_cnt = sum(1 for _f in fleet_ext if _f[3])
+    print(f"  扫描到船目录 {len(fleet_ext)} 个 (本年 {len(fleet)} + 下一年独有 {len(fleet_ext)-len(fleet)}"
+          f" | 在营 {len(fleet_ext)-retired_cnt} / 已下线 {retired_cnt})")
     # 全船队目录名集合: 用于识别"改船名后旧目录没删, 同一艘船被当成两条"的情况
-    _fleet_keys = {norm(b) for (_p, _f, b, _r) in fleet if b}
-    for folder_path, fol, base, retired in fleet:
+    _fleet_keys = {norm(b) for (_p, _f, b, _r) in fleet_ext if b}
+    for folder_path, fol, base, retired in fleet_ext:
         p = latest_xlsx(folder_path)
         if not p:
             print(f"  [WARN] 无xlsx跳过: {fol}"); continue
@@ -886,6 +932,16 @@ def main():
         name_map = build_vessel_name_map(strip_retired(disp), base, aliases)
         d = read_source(p, vessel_code=vcode, folder_name=base,
                         alias_names=aliases, name_map=name_map)
+        # ── 跨年合并: 同一条船在下一年目录也有船期时, 重复行【下一年优先】 ──
+        nx = next_by_key.get(norm(base))
+        if nx:
+            np_ = latest_xlsx(nx[0])
+            if np_:
+                dn = read_source(np_, vessel_code=vcode, folder_name=base,
+                                 alias_names=aliases, name_map=name_map)
+                d["rows"], _ov = merge_year_rows(d["rows"], dn["rows"], f"{base} ({args.year+1})")
+                for _k in ("seg_names", "seg_names_ignored"):
+                    d[_k] = list(dict.fromkeys((d.get(_k) or []) + (dn.get(_k) or [])))
         route = canon_route(base, d["route"])   # 应用覆盖+合并(覆盖表按规范船名)
         # 船代码: PIC汇总唯一权威; 未登记时才回退源 R1C9(避免页面出现空代码)
         code = vcode or d["code"]
