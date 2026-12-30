@@ -512,6 +512,12 @@ function _loadXlsx(cb){
       <div class="filter-dropdown col-dropdown" id="portFilterDropdown"></div>
     </div>
     <input type="text" id="portSearch" placeholder="&#128269; Search ports..." oninput="onPortSearch()" style="margin-left:8px;padding:5px 8px;border:1px solid #b8c6d6;border-radius:4px;font-size:12px;width:160px;">
+
+    <span style="font-weight:600;font-size:14px;margin:0 8px;">&#128674; Lane:</span>
+    <div style="position:relative;">
+      <button class="filter-btn" id="laneFilterBtn" onclick="toggleLaneFilter()">All Lanes</button>
+      <div class="filter-dropdown col-dropdown" id="laneFilterDropdown"></div>
+    </div>
     <span style="font-weight:600;font-size:14px;margin:0 8px;">&#128205; Remark:</span>
     <div style="position:relative;">
       <button class="filter-btn" id="remarkFilterBtn" onclick="toggleRemarkFilter()">All Remarks</button>
@@ -547,12 +553,12 @@ function _loadXlsx(cb){
   <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:8px;">
     <div class="table-wrap" style="flex:1;min-width:380px;">
       <h3 style="margin:20px 0 8px;color:#1F4E79;">&#128202; Port Call Count by Lane</h3>
-      <p style="font-size:11px;color:#8a9bb0;margin:0 0 8px;">Count of port calls per lane, grouped by trade (Lane&#8594;Trade mapping). Follows Port Wait date/port/remark filters.</p>
+      <p style="font-size:11px;color:#8a9bb0;margin:0 0 8px;">Count of port calls per lane, grouped by trade (Lane&#8594;Trade mapping). Follows Port Wait date/port/lane/remark filters.</p>
       <table id="callCountLaneTable" style="min-width:auto;"><thead><tr id="callCountLaneThead"></tr></thead><tbody id="callCountLaneTbody"></tbody></table>
     </div>
     <div class="table-wrap" style="flex:1;min-width:380px;">
       <h3 style="margin:20px 0 8px;color:#1F4E79;">&#128202; Port Call Count by Region</h3>
-      <p style="font-size:11px;color:#8a9bb0;margin:0 0 8px;">Count of port calls per port, grouped by region (Port&#8594;Region mapping). Follows Port Wait date/port/remark filters.</p>
+      <p style="font-size:11px;color:#8a9bb0;margin:0 0 8px;">Count of port calls per port, grouped by region (Port&#8594;Region mapping). Follows Port Wait date/port/lane/remark filters.</p>
       <table id="callCountRegionTable" style="min-width:auto;"><thead><tr id="callCountRegionThead"></tr></thead><tbody id="callCountRegionTbody"></tbody></table>
     </div>
   </div>
@@ -3303,6 +3309,128 @@ function onPortFilterItemChange(cb){
   applyPortFilterFromDOM();
 }
 
+// ── Lane Filter (Port Wait / BOA, same picker as Port) ───────────────
+var selLaneFilter = null;   // null = show all lanes
+var LANE_FILTER_STORE = 'culPwLaneFilterV1';
+function _lfCookieWrite(v){
+  try{ document.cookie='culPwLaneFilter='+encodeURIComponent(v)+';path=/;max-age=31536000;SameSite=Lax'; }catch(e){}
+}
+function _lfCookieRead(){
+  try{
+    var m=document.cookie.match(/(?:^|;\s*)culPwLaneFilter=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }catch(e){ return null; }
+}
+function laneOf(sr){ return (sr && sr.route) ? sr.route : '(blank)'; }
+function saveLaneFilter(){
+  var raw = selLaneFilter===null ? '' : JSON.stringify(selLaneFilter);
+  try{
+    if(selLaneFilter===null) localStorage.removeItem(LANE_FILTER_STORE);
+    else localStorage.setItem(LANE_FILTER_STORE, raw);
+  }catch(e){ /* private mode / quota - non-fatal */ }
+  _lfCookieWrite(raw);
+}
+function loadLaneFilter(){
+  var raw=null;
+  try{ raw=localStorage.getItem(LANE_FILTER_STORE); }catch(e){}
+  if(raw===null) raw=_lfCookieRead();
+  if(!raw){ selLaneFilter=null; return; }
+  try{
+    var arr=JSON.parse(raw);
+    selLaneFilter = Array.isArray(arr) ? arr.filter(function(p){ return typeof p==='string' && p; }) : null;
+  }catch(e){ selLaneFilter=null; }
+}
+function buildLaneFilterDropdown(){
+  var dd=document.getElementById('laneFilterDropdown');
+  var allLanes={};
+  TODAY_DATA.fullSchedule.forEach(function(sr){ allLanes[laneOf(sr)]=true; });
+  var sorted=Object.keys(allLanes).sort(function(a,b){
+    if(a==='(blank)') return 1;
+    if(b==='(blank)') return -1;
+    var ka=routeOrderKey(a), kb=routeOrderKey(b);
+    if(ka!==kb) return ka-kb;
+    return a<b?-1:(a>b?1:0);
+  });
+  var kw = (document.getElementById('laneFilterSearchBox') ? document.getElementById('laneFilterSearchBox').value : '').toLowerCase();
+  var html='<div style="padding:2px 8px 6px;border-bottom:1px solid #e4ecf5;margin-bottom:4px;">';
+  html+='<input type="text" id="laneFilterSearchBox" placeholder="&#128269; Search lanes..." value="'+kw+'" oninput="onLaneFilterSearchBox()" style="width:100%;padding:4px 8px;border:1px solid #c9d5e2;border-radius:4px;font-size:12px;box-sizing:border-box;">';
+  html+='</div>';
+  html+='<label style="display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;white-space:nowrap;">';
+  html+='<input type="checkbox" value="__all__" '+(selLaneFilter===null?'checked':'')+' onchange="onLaneFilterAllChange(this)">';
+  html+='<b>All Lanes</b></label>';
+  sorted.forEach(function(p){
+    var checked = selLaneFilter===null || selLaneFilter.indexOf(p)>=0;
+    var match = !kw || p.toLowerCase().indexOf(kw)>=0;
+    var esc = p.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    html+='<label data-p="'+esc+'" style="display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;white-space:nowrap;'+(match?'':'display:none;')+'">';
+    html+='<input type="checkbox" value="'+esc+'" '+(checked?'checked':'')+' onchange="onLaneFilterItemChange(this)">';
+    html+=esc+'</label>';
+  });
+  html+='<div style="padding:6px 8px 3px;border-top:1px solid #e4ecf5;margin-top:4px;font-size:10.5px;color:#8a9bb0;white-space:nowrap;">'+
+    (selLaneFilter===null
+      ? '\u2713 All lanes \u00b7 remembered on this device'
+      : '\u2713 '+selLaneFilter.length+' lane(s) remembered from your last visit')+'</div>';
+  dd.innerHTML=html;
+  updateLaneFilterButton();
+}
+function onLaneFilterSearchBox(){
+  var kw=document.getElementById('laneFilterSearchBox').value.toLowerCase();
+  document.querySelectorAll('#laneFilterDropdown label[data-p]').forEach(function(lb){
+    var p=lb.getAttribute('data-p');
+    lb.style.display = (!kw || p.toLowerCase().indexOf(kw)>=0) ? 'flex' : 'none';
+  });
+}
+function toggleLaneFilter(){
+  var dd=document.getElementById('laneFilterDropdown');
+  if(!dd.classList.contains('open')){ buildLaneFilterDropdown(); dd.classList.add('open'); }
+  else dd.classList.remove('open');
+  document.querySelectorAll('.filter-dropdown').forEach(function(d){if(d!==dd) d.classList.remove('open');});
+}
+function updateLaneFilterButton(){
+  var checks=document.querySelectorAll('#laneFilterDropdown input[type=checkbox]:not([value="__all__"])');
+  var total=0, sel=[];
+  checks.forEach(function(cb){total++; if(cb.checked) sel.push(cb.value);});
+  var btn=document.getElementById('laneFilterBtn');
+  if(sel.length===total){
+    btn.textContent='All Lanes';
+  } else {
+    btn.textContent=sel.length+' of '+total+' lanes';
+  }
+  btn.title='Lane filter is remembered on this device \u00b7 '+
+    (sel.length===total ? 'all lanes' : sel.length+' of '+total+' ticked');
+}
+function applyLaneFilterFromDOM(){
+  var allCb=document.querySelector('#laneFilterDropdown input[value="__all__"]');
+  var checks=document.querySelectorAll('#laneFilterDropdown input[type=checkbox]:not([value="__all__"])');
+  var total=0, sel=[];
+  checks.forEach(function(cb){total++; if(cb.checked) sel.push(cb.value);});
+  if(sel.length===total){
+    selLaneFilter=null;
+    if(allCb) allCb.checked=true;
+  } else {
+    selLaneFilter=sel;
+    if(allCb) allCb.checked=false;
+  }
+  updateLaneFilterButton();
+  saveLaneFilter();
+  renderPortWaitAll();
+}
+function onLaneFilterAllChange(allCb){
+  var checks=document.querySelectorAll('#laneFilterDropdown input[type=checkbox]:not([value="__all__"])');
+  checks.forEach(function(cb){ cb.checked = allCb.checked; });
+  if(allCb.checked){
+    selLaneFilter=null;
+  } else {
+    selLaneFilter=[];
+  }
+  updateLaneFilterButton();
+  saveLaneFilter();
+  renderPortWaitAll();
+}
+function onLaneFilterItemChange(cb){
+  applyLaneFilterFromDOM();
+}
+
 // ── Date Range Filter ───────────────────────────────────────────────
 var selPortDateFrom=null, selPortDateTo=null, selPortDateBasis='eta';
 
@@ -3458,6 +3586,8 @@ function buildPortWaitData(){
 
     // Apply port filter
     if(selPortFilter && selPortFilter.indexOf(port)<0) return;
+    // Apply lane filter (same picker as Port)
+    if(selLaneFilter && selLaneFilter.indexOf(laneOf(sr))<0) return;
     // Apply free-text port search (AND with checkbox filter)
     if(selPortSearch && port.toLowerCase().indexOf(selPortSearch.toLowerCase())<0) return;
 
@@ -3832,6 +3962,7 @@ function getFilteredCalls(){
     if(df && era<df) return;
     if(dt && era>dt) return;
     if(selPortFilter && selPortFilter.indexOf(port)<0) return;
+    if(selLaneFilter && selLaneFilter.indexOf(laneOf(sr))<0) return;
     if(selPortSearch && port.toLowerCase().indexOf(selPortSearch.toLowerCase())<0) return;
     var wait=parseFloat(sr.wait)||0;
     var remark=sr.remark||'';
@@ -4194,6 +4325,8 @@ function initPortView(){
   selPortDateTo = selPortDateTo || todayStr;
   loadPortFilter();              // restore the port ticks from the last visit
   buildPortFilterDropdown();
+  loadLaneFilter();              // restore the lane ticks from the last visit
+  buildLaneFilterDropdown();
   loadRemarkMode();              // restore last session's 剔除 / BOA choices
   buildRemarkFilterDropdown();
   updateRemarkFilterBtn();
@@ -4256,6 +4389,7 @@ function buildBoaCalls(){
     if(dt && era>dt) return;
     // ── Port filter (same as Port Wait) ──────────────────────────────
     if(selPortFilter && selPortFilter.indexOf(port)<0) return;
+    if(selLaneFilter && selLaneFilter.indexOf(laneOf(sr))<0) return;
     if(selPortSearch && port.toLowerCase().indexOf(selPortSearch.toLowerCase())<0) return;
     // ── Remark handling (same three-way rule as the Port Wait table) ──
     // exclude → dropped; boa → kept but wait forced to 0, i.e. berth on arrival
